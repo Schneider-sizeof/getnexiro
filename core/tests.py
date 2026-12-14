@@ -2556,3 +2556,45 @@ class StoreDropshipAndPaymentTests(TestCase):
         res_prod = self.client.get(self.gear.get_absolute_url())
         self.assertContains(res_prod, 'width="800"')
         self.assertContains(res_prod, 'height="600"')
+
+
+class PracticalGuidesSeoTests(TestCase):
+    """Content and SEO guarantees for the 20 practical guide posts."""
+
+    def test_guide_metadata_lengths_and_banners(self):
+        from pathlib import Path
+        from django.conf import settings
+        from core.blog_guides import ALL_GUIDE_POSTS
+
+        self.assertEqual(len(ALL_GUIDE_POSTS), 20)
+        slugs = [p['slug'] for p in ALL_GUIDE_POSTS]
+        self.assertEqual(len(slugs), len(set(slugs)))
+        for p in ALL_GUIDE_POSTS:
+            for lang in ('en', 'fr', 'ar'):
+                # " | getNexiro" suffix leaves 48 chars before the 60-char limit
+                self.assertLessEqual(len(p[f'meta_title_{lang}']), 48, (p['slug'], lang))
+                self.assertGreaterEqual(len(p[f'meta_description_{lang}']), 120, (p['slug'], lang))
+                self.assertLessEqual(len(p[f'meta_description_{lang}']), 155, (p['slug'], lang))
+                self.assertTrue(p[f'body_{lang}'].strip())
+            banner = Path(settings.BASE_DIR) / 'static' / 'images' / 'blog' / f"{p['slug']}.jpg"
+            self.assertTrue(banner.exists(), banner)
+
+    def test_seed_creates_guides_with_stable_dates_author_and_image(self):
+        from core.blog_seeds import seed_all_blogs
+        from core.blog_guides import ALL_GUIDE_POSTS
+
+        seed_all_blogs()
+        first = BlogPost.objects.get(slug=ALL_GUIDE_POSTS[0]['slug'])
+        published = first.published_at
+        self.assertEqual(published.strftime('%Y-%m-%d'), ALL_GUIDE_POSTS[0]['published'])
+        self.assertIsNotNone(first.author)
+        self.assertEqual(str(first.featured_image), f"blog/{first.slug}.jpg")
+        seed_all_blogs()
+        first.refresh_from_db()
+        self.assertEqual(first.published_at, published)
+
+    def test_llms_txt_served(self):
+        response = self.client.get('/llms.txt')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('text/plain', response['Content-Type'])
+        self.assertIn('# getNexiro', response.content.decode())

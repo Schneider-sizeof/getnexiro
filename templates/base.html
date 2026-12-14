@@ -31,6 +31,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
     <link rel="manifest" href="{% static 'site.webmanifest' %}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ SITE_URL }}/sitemap.xml">
+    <link rel="alternate" type="application/rss+xml" title="{% trans 'getNexiro Blog RSS' %}" href="{{ SITE_URL }}{% url 'core:blog_rss_feed' %}">
     <meta name="theme-color" content="#080b10">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

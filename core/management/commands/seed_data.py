@@ -1138,8 +1138,12 @@ class Command(BaseCommand):
             ),
         }
 
+        import datetime as _dt
         from django.utils import timezone
-        now = timezone.now()
+
+        def _pub(y, m, d):
+            # Fixed publish dates keep datePublished stable across deploys
+            return timezone.make_aware(_dt.datetime(y, m, d, 9, 0))
 
         blog_posts = [
             {
@@ -1218,7 +1222,7 @@ class Command(BaseCommand):
                 'tags': 'Django, Python, Web Development, Enterprise, Backend',
                 'status': 'published',
                 'is_featured': True,
-                'published_at': now,
+                'published_at': _pub(2026, 11, 6),
             },
             {
                 'title_en': '10 UI/UX Design Principles That Convert Visitors Into Customers',
@@ -1298,7 +1302,7 @@ class Command(BaseCommand):
                 'tags': 'UI/UX, Design, Conversion, Web Design, User Experience',
                 'status': 'published',
                 'is_featured': True,
-                'published_at': now - timezone.timedelta(days=3),
+                'published_at': _pub(2026, 11, 3),
             },
             {
                 'title_en': 'How to Choose the Right Tech Stack for Your Startup in Morocco',
@@ -1373,11 +1377,13 @@ class Command(BaseCommand):
                 'tags': 'Startup, Morocco, Tech Stack, Django, React, Flutter, Strategy',
                 'status': 'published',
                 'is_featured': False,
-                'published_at': now - timezone.timedelta(days=7),
+                'published_at': _pub(2026, 10, 30),
             },
         ]
         for post_data in blog_posts:
-            BlogPost.objects.create(**post_data)
+            created_post = BlogPost.objects.create(**post_data)
+            # Keep dateModified/lastmod stable instead of the deploy time
+            BlogPost.objects.filter(pk=created_post.pk).update(updated_at=created_post.published_at)
         self.stdout.write(f'  [OK] Created {len(blog_cats)} blog categories and {len(blog_posts)} SEO-optimized blog posts')
 
         # ── 12b. 20 High-Impact Viral Blog Posts ──
@@ -1917,7 +1923,11 @@ class Command(BaseCommand):
             target_service = Service.objects.filter(slug=svc_slug).first()
             if target_service:
                 city = cp_data.pop('city')
-                slug = cp_data.pop('slug')
+                cp_data.pop('slug', None)
+                # Canonical short slug (/services/web-development/tangier/). The view
+                # 301-redirects legacy "<service>-<city>" slugs to the short form, so
+                # storing the long form would create a redirect loop.
+                slug = city
                 city_page, created = CityServicePage.objects.get_or_create(
                     service=target_service,
                     city=city,
@@ -1927,6 +1937,8 @@ class Command(BaseCommand):
                     # Update fields idempotently
                     for k, v in cp_data.items():
                         setattr(city_page, k, v)
+                    if city_page.slug == f"{svc_slug}-{city}":
+                        city_page.slug = slug
                     city_page.save()
                 created_count += 1
 

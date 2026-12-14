@@ -385,12 +385,20 @@ def render_seo(context, obj=None, title=None, description=None, image=None, noin
     og_image_width = None
     og_image_height = None
 
+    def _abs(url):
+        # Always build absolute URLs on the canonical https domain, never on the
+        # (possibly http / internal) host the request came through.
+        url = str(url)
+        if url.startswith('/'):
+            return f"{site_url}{url}"
+        return url
+
     if image:
-        og_image_url = request.build_absolute_uri(image) if request else image
+        og_image_url = _abs(image)
     elif obj:
         img_field = getattr(obj, 'og_image', None) or getattr(obj, 'image', None) or getattr(obj, 'featured_image', None)
         if img_field and hasattr(img_field, 'url'):
-            og_image_url = request.build_absolute_uri(img_field.url) if request else img_field.url
+            og_image_url = _abs(img_field.url)
             if hasattr(img_field, 'width') and hasattr(img_field, 'height'):
                 try:
                     og_image_width = img_field.width
@@ -399,11 +407,11 @@ def render_seo(context, obj=None, title=None, description=None, image=None, noin
                     pass
         elif getattr(obj, 'display_image_url', None):
             disp = obj.display_image_url
-            og_image_url = request.build_absolute_uri(disp) if (request and str(disp).startswith('/')) else disp
+            og_image_url = _abs(disp)
 
     config = context.get('config')
     if not og_image_url and config and getattr(config, 'default_og_image', None):
-        og_image_url = request.build_absolute_uri(config.default_og_image.url) if request else config.default_og_image.url
+        og_image_url = _abs(config.default_og_image.url)
         if hasattr(config.default_og_image, 'width') and hasattr(config.default_og_image, 'height'):
             try:
                 og_image_width = config.default_og_image.width

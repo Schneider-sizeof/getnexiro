@@ -5,9 +5,6 @@
 {% include "core/includes/jsonld_article.html" %}
 {% endblock %}
 
-{% block extra_head %}
-<link rel="alternate" type="application/rss+xml" title="{% trans 'getNexiro Blog RSS' %}" href="{% url 'core:blog_rss_feed' %}">
-{% endblock %}
 
 {% block content %}
 <style>
@@ -99,7 +96,8 @@
 }
 
 .blog-featured-img {
-    width: 100%; max-height: 480px; object-fit: cover;
+    display: block; width: 100%; height: auto;
+    aspect-ratio: 1200 / 630; object-fit: cover;
     border-radius: 16px; margin-bottom: 2.5rem;
     border: 1px solid rgba(255,255,255,0.06);
 }

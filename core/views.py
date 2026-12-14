@@ -974,11 +974,12 @@ def blog_rss_feed(request):
         language=lang,
     )
 
-    posts = BlogPost.objects.filter(status='published').select_related('category', 'author').order_by('-published_at')[:20]
+    posts = BlogPost.objects.filter(status='published', noindex=False).select_related('category', 'author').order_by('-published_at')[:30]
     for post in posts:
         feed.add_item(
             title=post.title,
             link=f'{site_url}/{lang}/blog/{post.slug}/',
+            unique_id=f'{site_url}/{lang}/blog/{post.slug}/',
             description=post.excerpt or post.body[:300],
             author_name=post.author_name,
             pubdate=post.published_at,
@@ -1013,6 +1014,16 @@ def blog_category_archive(request, slug):
         'archive_type': 'category',
     })
     ctx['page_seo_title'] = f'{category.name} — {_("Blog")}'
+    latest_titles = ', '.join(p.title for p in posts[:2])
+    ctx['page_seo_description'] = _('%(category)s articles and practical guides by getNexiro: %(titles)s.') % {
+        'category': category.name,
+        'titles': latest_titles,
+    } if latest_titles else None
+    ctx['breadcrumbs'] = [
+        {'name': _('Home'), 'url': reverse('core:home')},
+        {'name': _('Blog'), 'url': reverse('core:blog')},
+        {'name': category.name, 'url': request.path},
+    ]
     return render(request, 'core/blog.html', ctx)
 
 

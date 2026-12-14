@@ -21,25 +21,36 @@
                 "@type": "ImageObject",
                 {% if post.featured_image %}
                 "url": "{{ SITE_URL }}{{ post.featured_image.url }}",
-                "caption": "{{ post.featured_image_alt|default:post.title|escapejs }}"
+                "caption": "{{ post.featured_image_alt|default:post.title|escapejs }}",
                 {% else %}
                 "url": "{{ SITE_URL }}{% static 'images/og-image.png' %}",
-                "caption": "{{ post.title|escapejs }}"
+                "caption": "{{ post.title|escapejs }}",
                 {% endif %}
+                "width": 1200,
+                "height": 630
             },
             "datePublished": "{{ post.published_at|date:'c' }}",
             "dateModified": "{{ post.updated_at|date:'c' }}",
             "author": {
-                "@type": "Person",
+                "@type": "{% if post.author and post.author.slug == 'getnexiro-engineering-team' %}Organization{% else %}Person{% endif %}",
                 "name": "{{ post.author.name|default:post.author_name|default:'getNexiro Engineering Team'|escapejs }}",
+                {% if not post.author or post.author.slug != 'getnexiro-engineering-team' %}
                 "jobTitle": "{{ post.author.role|default:'Software Architect'|escapejs }}",
+                {% endif %}
                 {% if post.author.slug %}
                 "url": "{{ SITE_URL }}{% url 'core:author_detail' post.author.slug %}",
                 {% endif %}
+                {% if post.author and post.author.slug == 'getnexiro-engineering-team' %}
+                "parentOrganization": {
+                    "@id": "{{ SITE_URL }}/#organization"
+                }
+                {% else %}
                 "worksFor": {
                     "@type": "Organization",
+                    "@id": "{{ SITE_URL }}/#organization",
                     "name": "{{ config.site_name|default:'getNexiro' }}"
                 }
+                {% endif %}
             },
             "publisher": {
                 "@type": "Organization",
@@ -58,7 +69,7 @@
             "articleSection": "{{ post.category.name|escapejs }}",
             {% endif %}
             "timeRequired": "PT{{ post.reading_time_minutes|default:6 }}M",
-            "wordCount": "{{ post.body|striptags|wordcount }}"
+            "wordCount": {{ post.body|striptags|wordcount }}
         },
         {
             "@type": "BreadcrumbList",
