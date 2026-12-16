@@ -12,7 +12,16 @@ echo "🚀 Starting getNexiro deployment on cPanel..."
 # 1. Pull latest code from GitHub
 if [ -d ".git" ]; then
     echo "⬇️  Pulling latest changes from GitHub (main)..."
-    git pull origin main || echo "⚠️  Git pull skipped or has local changes."
+    # Compiled .mo catalogs are rebuilt in step 5 on every deploy, so local
+    # copies are disposable: restore them so they never block the pull.
+    git checkout -- 'locale/*/LC_MESSAGES/django.mo' 2>/dev/null || true
+    if ! git pull --ff-only origin main; then
+        echo ""
+        echo "❌ Git pull failed: the server has local changes to tracked files."
+        echo "   See them with:   git status --short"
+        echo "   Discard them with: git checkout -- <file>   then run this script again."
+        exit 1
+    fi
 fi
 
 # 2. Install/update dependencies
