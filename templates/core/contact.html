@@ -139,6 +139,7 @@
                         <div>
                             <h3>{% trans "Business Hours" %}</h3>
                             <p>{{ config.business_hours|default:_("Monday – Friday: 09:00 – 18:00 (GMT+1 / WEST)") }}</p>
+                            <span class="open-status" data-open-status data-text-open="{% trans 'Open now' %}" data-text-closed="{% trans 'Closed now — we reply within 24h' %}" data-text-time="{% trans 'Tangier time' %}" hidden><span class="open-status-dot" aria-hidden="true"></span><span class="open-status-text"></span></span>
                             <!-- TODO(owner): Confirm official business and on-site appointment hours. -->
                         </div>
                     </div>

@@ -20,7 +20,7 @@
             "image": {
                 "@type": "ImageObject",
                 {% if post.featured_image %}
-                "url": "{{ SITE_URL }}{{ post.featured_image.url }}",
+                "url": "{{ SITE_URL }}{{ post|banner_url }}",
                 "caption": "{{ post.featured_image_alt|default:post.title|escapejs }}",
                 {% else %}
                 "url": "{{ SITE_URL }}{% static 'images/og-image.png' %}",

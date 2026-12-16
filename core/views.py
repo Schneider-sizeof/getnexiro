@@ -120,10 +120,21 @@ def project_detail(request, slug):
     if not related_projects.exists():
         related_projects = Project.objects.select_related('category').exclude(pk=project.pk)[:3]
 
+    # Previous / next case study (wraps around, follows portfolio order)
+    ordered = list(Project.objects.order_by(*(Project._meta.ordering or ['order', 'pk'])).values_list('pk', flat=True))
+    prev_project = next_project = None
+    if len(ordered) > 1 and project.pk in ordered:
+        idx = ordered.index(project.pk)
+        neighbours = Project.objects.in_bulk([ordered[idx - 1], ordered[(idx + 1) % len(ordered)]])
+        prev_project = neighbours.get(ordered[idx - 1])
+        next_project = neighbours.get(ordered[(idx + 1) % len(ordered)])
+
     ctx.update({
         'project': project,
         'gallery_images': gallery_images,
         'related_projects': related_projects,
+        'prev_project': prev_project,
+        'next_project': next_project,
         'breadcrumbs': [
             {'name': _('Home'), 'url': reverse('core:home')},
             {'name': _('Projects'), 'url': reverse('core:projects')},
@@ -1523,6 +1534,10 @@ def client_dashboard_demo(request):
 def handler404_view(request, exception=None):
     """Custom 404 page in the site's design."""
     ctx = _get_common_context()
+    try:
+        ctx['latest_posts'] = BlogPost.objects.filter(status='published').select_related('category')[:3]
+    except Exception:
+        ctx['latest_posts'] = []
     return render(request, 'core/404.html', ctx, status=404)
 
 

@@ -5590,3 +5590,66 @@ msgstr "Services d'Ingénierie Logicielle"
 
 msgid "Web & Software Development Packages"
 msgstr "Packs de Développement Web & Logiciel"
+
+msgid "Insights"
+msgstr "Ressources"
+
+msgid "Latest from the Blog"
+msgstr "Derniers articles du blog"
+
+msgid "All articles"
+msgstr "Tous les articles"
+
+msgid "Link copied!"
+msgstr "Lien copié !"
+
+msgid "Previous case study"
+msgstr "Étude de cas précédente"
+
+msgid "Next case study"
+msgstr "Étude de cas suivante"
+
+msgid "Case study navigation"
+msgstr "Navigation entre études de cas"
+
+msgid "Search the site"
+msgstr "Rechercher sur le site"
+
+msgid "Search articles, services, technologies…"
+msgstr "Rechercher articles, services, technologies…"
+
+msgid "Popular pages"
+msgstr "Pages populaires"
+
+msgid "Web, mobile, UI/UX, APIs & cloud"
+msgstr "Web, mobile, UI/UX, API & cloud"
+
+msgid "Case studies from Morocco & Europe"
+msgstr "Études de cas au Maroc et en Europe"
+
+msgid "Free quote"
+msgstr "Devis gratuit"
+
+msgid "Estimate your project in 2 minutes"
+msgstr "Estimez votre projet en 2 minutes"
+
+msgid "Guides on cost, SEO and tech"
+msgstr "Guides sur les coûts, le SEO et la tech"
+
+msgid "Tangier studio, email & WhatsApp"
+msgstr "Studio à Tanger, e-mail et WhatsApp"
+
+msgid "Latest articles"
+msgstr "Derniers articles"
+
+msgid "Open now"
+msgstr "Ouvert maintenant"
+
+msgid "Closed now — we reply within 24h"
+msgstr "Fermé — réponse sous 24 h"
+
+msgid "Tangier time"
+msgstr "heure de Tanger"
+
+msgid "Page not found"
+msgstr "Page introuvable"

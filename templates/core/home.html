@@ -283,7 +283,7 @@
                     <a href="{% url 'core:city_service_page' 'web-development' 'tangier' %}" class="hub-card glass-card">
                         <div class="hub-card-header">
                             <span class="hub-radar-beacon"></span>
-                            <span class="hub-city-name">Tangier 🇲🇦</span>
+                            <span class="hub-city-name">{% trans "Tangier" %} 🇲🇦</span>
                             <span class="hub-role-badge">HQ</span>
                         </div>
                         <p class="hub-card-desc">{% trans "Mediterranean nearshore gateway to Europe (GMT+1) & Tanger Med supply chain software." %}</p>
@@ -292,7 +292,7 @@
                     <a href="{% url 'core:city_service_page' 'web-development' 'tetouan' %}" rel="nofollow" class="hub-card glass-card">
                         <div class="hub-card-header">
                             <span class="hub-radar-beacon"></span>
-                            <span class="hub-city-name">Tétouan 🇲🇦</span>
+                            <span class="hub-city-name">{% trans "Tétouan" %} 🇲🇦</span>
                             <span class="hub-role-badge">Design Hub</span>
                         </div>
                         <p class="hub-card-desc">{% trans "Design systems, mobile commerce & coastal enterprise digitisation." %}</p>
@@ -301,7 +301,7 @@
                     <a href="{% url 'core:city_service_page' 'web-development' 'fes' %}" rel="nofollow" class="hub-card glass-card">
                         <div class="hub-card-header">
                             <span class="hub-radar-beacon"></span>
-                            <span class="hub-city-name">Fès 🇲🇦</span>
+                            <span class="hub-city-name">{% trans "Fès" %} 🇲🇦</span>
                             <span class="hub-role-badge">Backend Hub</span>
                         </div>
                         <p class="hub-card-desc">{% trans "Academic software engineering & high-throughput enterprise backend data engines." %}</p>
@@ -310,7 +310,7 @@
                     <a href="{% url 'core:city_service_page' 'web-development' 'meknes' %}" rel="nofollow" class="hub-card glass-card">
                         <div class="hub-card-header">
                             <span class="hub-radar-beacon"></span>
-                            <span class="hub-city-name">Meknès 🇲🇦</span>
+                            <span class="hub-city-name">{% trans "Meknès" %} 🇲🇦</span>
                             <span class="hub-role-badge">AgriTech Hub</span>
                         </div>
                         <p class="hub-card-desc">{% trans "Agro-export logistics, custom management portals & regional enterprise SaaS." %}</p>
@@ -535,7 +535,7 @@
                         </h3>
                     </div>
                     {% if project.technologies %}
-                    <span class="project-verified-badge">{{ project.technologies|truncatewords:2 }}</span>
+                    <div class="project-tech-chips">{% for t in project.technologies|split_tech:3 %}<span class="project-verified-badge">{{ t }}</span>{% endfor %}</div>
                     {% endif %}
                 </div>
             </div>
@@ -615,6 +615,41 @@
                     </div>
                 </div>
             </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{# ══════ LATEST ARTICLES ══════ #}
+{% if latest_posts %}
+<section class="section section-home-blog" aria-labelledby="homeBlogTitle">
+    <div class="container">
+        <div class="section-header-flex reveal">
+            <div>
+                <div class="badge-tag">{% trans "Insights" %}</div>
+                <h2 class="section-title" id="homeBlogTitle">{% trans "Latest from the Blog" %}</h2>
+            </div>
+            <a href="{% url 'core:blog' %}" class="btn btn-outline btn-sm">
+                <span>{% trans "All articles" %}</span>
+                <svg class="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+        </div>
+        <div class="home-blog-grid reveal-stagger reveal">
+            {% for post in latest_posts %}
+            <article class="home-blog-card glass-card">
+                <a href="{% url 'core:blog_detail' post.slug %}" class="home-blog-thumb" tabindex="-1" aria-hidden="true">
+                    <img src="{{ post|banner_url }}" alt="" width="600" height="315" loading="lazy" decoding="async">
+                </a>
+                <div class="home-blog-body">
+                    <div class="home-blog-meta">
+                        {% if post.category %}<span class="home-blog-cat">{{ post.category.name }}</span>{% endif %}
+                        <span>{{ post.reading_time_minutes }} {% trans "min read" %}</span>
+                    </div>
+                    <h3 class="home-blog-title"><a href="{% url 'core:blog_detail' post.slug %}">{{ post.title }}</a></h3>
+                    <p class="home-blog-excerpt">{{ post.excerpt|truncatewords:22 }}</p>
+                </div>
+            </article>
             {% endfor %}
         </div>
     </div>

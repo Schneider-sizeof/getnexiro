@@ -222,3 +222,16 @@ location /media/ {
 - **Category archives:** unique meta descriptions and BreadcrumbList.
 - **`/llms.txt`:** markdown site map for AI assistants (services, city pages, latest guides).
 - **Fix:** fresh databases seeded city pages with long legacy slugs, which the view redirected to the short slug and back (redirect loop); the seed now stores the canonical short slug.
+
+## Phase 11 — Site-wide UX & Localization Pass (December 2026)
+
+- **Navbar:** links never wrap ("À propos" fix); compact layout between 993–1320px; active state on every section (services, city pages, packages, case studies, store, blog, authors) with `aria-current`.
+- **Localized blog banners:** every post has EN/FR/AR banners (`<slug>.jpg`, `<slug>-fr.jpg`, `<slug>-ar.jpg`; Arabic mirrored, Cairo font). Used in cards, article hero, JSON-LD and og:image via the `banner_url` filter. Regenerate with `python manage.py generate_blog_banners [--slug] [--lang] [--force]`.
+- **Blog article:** reading-progress bar, mobile table of contents, active-section highlighting, Unicode heading anchors, copy-link toast, scrollable tables on mobile.
+- **Home:** "Latest from the Blog" section; city names translated.
+- **Case studies:** previous/next navigation, uncropped showcase, readable tech chips (`split_tech`), localized durations (`localize_units`, also on services, city pages and store).
+- **404:** search box, popular pages and latest articles (still `noindex`).
+- **Contact/About:** live "Open now / Closed" status in Tangier time.
+- **Legal:** full Privacy Policy (Law 09-08 / CNDP) and Terms (Law 31-08) in EN/FR/AR from `core/legal_content.py`; no more date that resets on every deploy.
+- **Mobile:** 2-column footer, uncropped blog images, project titles no longer break mid-word.
+- Tests: `SiteWideImprovementsTests`.

@@ -83,7 +83,7 @@
                         </h2>
                     </div>
                     {% if project.technologies %}
-                    <span class="project-verified-badge">{{ project.technologies|truncatewords:3 }}</span>
+                    <div class="project-tech-chips">{% for t in project.technologies|split_tech:3 %}<span class="project-verified-badge">{{ t }}</span>{% endfor %}</div>
                     {% endif %}
                 </div>
             </div>

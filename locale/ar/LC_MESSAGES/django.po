@@ -5416,3 +5416,66 @@ msgstr "خدمات هندسة البرمجيات"
 
 msgid "Web & Software Development Packages"
 msgstr "باقات تطوير المواقع والبرمجيات"
+
+msgid "Insights"
+msgstr "مقالات"
+
+msgid "Latest from the Blog"
+msgstr "أحدث مقالات المدونة"
+
+msgid "All articles"
+msgstr "كل المقالات"
+
+msgid "Link copied!"
+msgstr "تم نسخ الرابط!"
+
+msgid "Previous case study"
+msgstr "دراسة الحالة السابقة"
+
+msgid "Next case study"
+msgstr "دراسة الحالة التالية"
+
+msgid "Case study navigation"
+msgstr "التنقل بين دراسات الحالة"
+
+msgid "Search the site"
+msgstr "ابحث في الموقع"
+
+msgid "Search articles, services, technologies…"
+msgstr "ابحث عن مقالات أو خدمات أو تقنيات…"
+
+msgid "Popular pages"
+msgstr "الصفحات الأكثر زيارة"
+
+msgid "Web, mobile, UI/UX, APIs & cloud"
+msgstr "الويب، الجوال، UI/UX، الواجهات البرمجية والسحابة"
+
+msgid "Case studies from Morocco & Europe"
+msgstr "دراسات حالة من المغرب وأوروبا"
+
+msgid "Free quote"
+msgstr "عرض سعر مجاني"
+
+msgid "Estimate your project in 2 minutes"
+msgstr "قدّر تكلفة مشروعك في دقيقتين"
+
+msgid "Guides on cost, SEO and tech"
+msgstr "أدلة حول التكلفة والسيو والتقنية"
+
+msgid "Tangier studio, email & WhatsApp"
+msgstr "استوديو طنجة، البريد الإلكتروني وواتساب"
+
+msgid "Latest articles"
+msgstr "أحدث المقالات"
+
+msgid "Open now"
+msgstr "مفتوح الآن"
+
+msgid "Closed now — we reply within 24h"
+msgstr "مغلق الآن — نرد خلال 24 ساعة"
+
+msgid "Tangier time"
+msgstr "بتوقيت طنجة"
+
+msgid "Page not found"
+msgstr "الصفحة غير موجودة"
