@@ -144,7 +144,7 @@ class Command(BaseCommand):
             for lang in ('en', 'fr', 'ar'):
                 translation.activate(lang)
                 try:
-                    c_url = reverse('core:city_service_page', kwargs={'service_slug': city_page.service.slug, 'city_slug': city_page.slug})
+                    c_url = reverse('core:city_service_page', kwargs={'service_slug': city_page.service.slug, 'city_slug': city_page.canonical_slug})
                     if inbound_links.get(c_url) is None and crawled_statuses.get(c_url) != 200:
                         orphan_pages.append(c_url)
                 except Exception:

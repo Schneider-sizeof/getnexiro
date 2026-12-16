@@ -2598,3 +2598,43 @@ class PracticalGuidesSeoTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('text/plain', response['Content-Type'])
         self.assertIn('# getNexiro', response.content.decode())
+
+
+class CityPageLegacySlugLoopTests(TestCase):
+    """Regression: a city page stored with a legacy long slug must not loop (ERR_TOO_MANY_REDIRECTS)."""
+
+    def setUp(self):
+        self.service = Service.objects.create(
+            title_en='Web Development', title_fr='Développement Web', title_ar='تطوير الويب',
+            slug='web-development', description_en='Web dev services',
+            icon='icon-web', is_featured=True, order=1,
+        )
+        self.page = CityServicePage.objects.create(
+            service=self.service, city='meknes', slug='meknes',
+            h1_en='Web Development in Meknes', intro_en='Intro', body_en='<p>Body</p>',
+            is_published=True, noindex=False,
+        )
+        # Simulate production data: legacy long slug written directly (bypassing save()).
+        CityServicePage.objects.filter(pk=self.page.pk).update(slug='web-development-meknes')
+
+    def test_save_normalizes_legacy_slug(self):
+        page = CityServicePage.objects.get(pk=self.page.pk)
+        page.save()
+        self.assertEqual(page.slug, 'meknes')
+
+    def test_short_and_long_urls_resolve_without_loop(self):
+        activate('en')
+        short_url = reverse('core:city_service_page', args=['web-development', 'meknes'])
+        long_url = reverse('core:city_service_page', args=['web-development', 'web-development-meknes'])
+
+        response = self.client.get(short_url)
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.get(long_url)
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response['Location'], short_url)
+        self.assertEqual(self.client.get(response['Location']).status_code, 200)
+
+        self.page.refresh_from_db()
+        self.assertEqual(self.page.slug, 'meknes')
+        self.assertEqual(self.page.get_absolute_url(), short_url)

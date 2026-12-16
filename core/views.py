@@ -926,11 +926,21 @@ def city_service_page(request, service_slug, city_slug):
     if not page:
         raise Http404("City service page not found")
 
+    # Self-heal rows still stored with a legacy long slug (e.g. "web-development-meknes"):
+    # without this, the legacy-slug redirect above and the canonical redirect below
+    # would bounce between the two URLs forever (ERR_TOO_MANY_REDIRECTS).
+    canonical = page.canonical_slug
+    if page.slug != canonical and not CityServicePage.objects.filter(
+        service=page.service, slug=canonical
+    ).exclude(pk=page.pk).exists():
+        page.slug = canonical
+        page.save(update_fields=['slug'])
+
     # If accessed via non-canonical slug, 301 redirect to canonical short slug
-    if city_slug != page.slug:
+    if city_slug != canonical:
         target_url = reverse('core:city_service_page', kwargs={
             'service_slug': page.service.slug,
-            'city_slug': page.slug,
+            'city_slug': canonical,
         })
         qs = request.META.get('QUERY_STRING')
         if qs:

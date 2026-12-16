@@ -710,7 +710,7 @@
             <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
                 {% for cp in service.city_pages.all %}
                 {% if cp.is_published %}
-                <a href="{% url 'core:city_service_page' service.slug cp.slug %}" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1.1rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); color: #38bdf8; text-decoration: none; transition: all 0.2s;">
+                <a href="{{ cp.get_absolute_url }}" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1.1rem; border-radius: 20px; font-size: 0.85rem; font-weight: 600; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); color: #38bdf8; text-decoration: none; transition: all 0.2s;">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                     <span>{{ cp.city_name }}</span>
                 </a>

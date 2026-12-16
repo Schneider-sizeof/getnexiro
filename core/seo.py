@@ -88,7 +88,7 @@ def llms_txt(request):
     if cities:
         lines += ['', '## Local service pages', '']
         for cp in cities:
-            lines.append(f'- [{cp.h1_en or cp.slug}]({u("core:city_service_page", service_slug=cp.service.slug, city_slug=cp.slug)})')
+            lines.append(f'- [{cp.h1_en or cp.slug}]({u("core:city_service_page", service_slug=cp.service.slug, city_slug=cp.canonical_slug)})')
     posts = BlogPost.objects.filter(status='published', noindex=False).order_by('-published_at')[:40]
     if posts:
         lines += ['', '## Guides and articles', '']
@@ -181,7 +181,7 @@ def sitemap_xml(request):
         lm = cp.updated_at.strftime('%Y-%m-%d') if cp.updated_at else base_lastmod
         add_multilingual_page(
             'core:city_service_page',
-            kwargs={'service_slug': cp.service.slug, 'city_slug': cp.slug},
+            kwargs={'service_slug': cp.service.slug, 'city_slug': cp.canonical_slug},
             priority='0.8',
             changefreq='monthly',
             lastmod=lm
