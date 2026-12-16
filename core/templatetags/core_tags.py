@@ -393,8 +393,15 @@ def render_seo(context, obj=None, title=None, description=None, image=None, noin
             return f"{site_url}{url}"
         return url
 
+    _loc_banner = None
+    if not image and obj is not None and getattr(obj, 'featured_image', None) is not None:
+        from core.blog_banners import localized_banner_static
+        _loc_banner = localized_banner_static(getattr(obj, 'slug', ''), (get_language() or 'en')[:2])
     if image:
         og_image_url = _abs(image)
+    elif _loc_banner:
+        og_image_url = _abs(static(_loc_banner))
+        og_image_width, og_image_height = 1200, 630
     elif obj:
         img_field = getattr(obj, 'og_image', None) or getattr(obj, 'image', None) or getattr(obj, 'featured_image', None)
         if img_field and hasattr(img_field, 'url'):
@@ -658,3 +665,63 @@ def lines_to_list(value, css_class='city-check-list'):
         return mark_safe(f'<p>{escape(text)}</p>')
     lis = ''.join(f'<li>{escape(item)}</li>' for item in items)
     return mark_safe(f'<ul class="{escape(css_class)}">{lis}</ul>')
+
+
+@register.filter(name='banner_url')
+def banner_url(post):
+    """URL of the post banner in the active language (falls back to featured_image)."""
+    from core.blog_banners import localized_banner_static
+
+    if not post:
+        return ''
+    loc = localized_banner_static(getattr(post, 'slug', ''), (get_language() or 'en')[:2])
+    if loc:
+        return static(loc)
+    img = getattr(post, 'featured_image', None)
+    try:
+        return img.url if img else ''
+    except ValueError:
+        return ''
+
+
+@register.filter(name='split_tech')
+def split_tech(value, limit=3):
+    """'Django, Bootstrap 5, PostgreSQL' -> ['Django', 'Bootstrap 5', 'PostgreSQL'] (first `limit`)."""
+    items = [t.strip() for t in re.split(r'[,;/|]', value or '') if t.strip()]
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        limit = 3
+    return [re.sub(r'\s*\(.*?\)\s*', '', t) or t for t in items[:limit]]
+
+
+_UNIT_WORDS = {
+    'fr': [
+        (r'\bbusiness days\b', 'jours ouvrés'), (r'\bworking days\b', 'jours ouvrés'),
+        (r'\bweeks\b', 'semaines'), (r'\bweek\b', 'semaine'),
+        (r'\bmonths\b', 'mois'), (r'\bmonth\b', 'mois'),
+        (r'\bdays\b', 'jours'), (r'\bday\b', 'jour'),
+        (r'\bhours\b', 'heures'), (r'\bhour\b', 'heure'),
+        (r'\byears\b', 'ans'), (r'\byear\b', 'an'),
+    ],
+    'ar': [
+        (r'\bbusiness days\b', 'أيام عمل'), (r'\bworking days\b', 'أيام عمل'),
+        (r'\bweeks\b', 'أسابيع'), (r'\bweek\b', 'أسبوع'),
+        (r'\bmonths\b', 'أشهر'), (r'\bmonth\b', 'شهر'),
+        (r'\bdays\b', 'أيام'), (r'\bday\b', 'يوم'),
+        (r'\bhours\b', 'ساعات'), (r'\bhour\b', 'ساعة'),
+        (r'\byears\b', 'سنوات'), (r'\byear\b', 'سنة'),
+    ],
+}
+
+
+@register.filter(name='localize_units')
+def localize_units(value):
+    """Translate English duration words in free-text fields ('4 — 12 Weeks')."""
+    text = '' if value is None else str(value)
+    rules = _UNIT_WORDS.get((get_language() or 'en')[:2])
+    if not rules or not text:
+        return text
+    for pattern, repl in rules:
+        text = re.sub(pattern, repl, text, flags=re.IGNORECASE)
+    return text

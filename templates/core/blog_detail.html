@@ -307,14 +307,14 @@
 }
 
 .blog-toc a {
-    display: block; padding: 0.3rem 0; font-size: 0.82rem;
-    color: #94a3b8; text-decoration: none; border-left: 2px solid transparent;
-    padding-left: 0.8rem; transition: all 0.2s;
+    display: block; padding-block: 0.3rem; font-size: 0.82rem;
+    color: #94a3b8; text-decoration: none; border-inline-start: 2px solid transparent;
+    padding-inline-start: 0.8rem; transition: all 0.2s;
 }
 .blog-toc a:hover, .blog-toc a.active {
-    color: #38bdf8; border-left-color: #38bdf8;
+    color: #38bdf8; border-inline-start-color: #38bdf8;
 }
-.blog-toc a.toc-h3 { padding-left: 1.6rem; font-size: 0.78rem; }
+.blog-toc a.toc-h3 { padding-inline-start: 1.6rem; font-size: 0.78rem; }
 
 @media (max-width: 992px) {
     .blog-detail-grid { grid-template-columns: 1fr; }
@@ -390,7 +390,7 @@
 
         {# ── Featured Image ── #}
         {% if post.featured_image %}
-        <img src="{{ post.featured_image.url }}" alt="{{ post.featured_image_alt|default:post.title }}" class="blog-featured-img" itemprop="image" width="1200" height="630" fetchpriority="high" decoding="async">
+        <img src="{{ post|banner_url }}" alt="{{ post.title }}" class="blog-featured-img" itemprop="image" width="1200" height="630" fetchpriority="high" decoding="async">
         {% else %}
         <img src="{% static 'images/og-image.png' %}" alt="{{ post.title }} — getNexiro" class="blog-featured-img" itemprop="image" width="1200" height="630" fetchpriority="high" decoding="async">
         {% endif %}
@@ -398,6 +398,10 @@
         {# ── Content Grid ── #}
         <div class="blog-detail-grid">
             <article class="blog-body" itemprop="articleBody">
+                <details class="blog-toc-mobile" id="blogTocMobile" hidden>
+                    <summary>{% trans "Table of contents" %}</summary>
+                    <nav class="blog-toc" aria-label="{% trans 'Table of contents' %}"></nav>
+                </details>
                 {{ post.body|safe }}
 
                 {# ── In-Article Conversion Quote Card ── #}
@@ -488,7 +492,7 @@
                         <a href="https://wa.me/?text={{ post.title|urlencode }}%20https://getnexiro.com{{ request.path }}" target="_blank" rel="noopener" class="blog-share-btn" aria-label="WhatsApp">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                         </a>
-                        <button onclick="navigator.clipboard.writeText(window.location.href).then(function(){alert('{% trans "Link copied to clipboard!" %}')})" class="blog-share-btn" aria-label="Copy Link" title="{% trans 'Copy link' %}">
+                        <button type="button" id="copyLinkBtn" data-copied="{% trans 'Link copied!' %}" class="blog-share-btn" aria-label="{% trans 'Copy link' %}" title="{% trans 'Copy link' %}">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                         </button>
                     </div>
@@ -561,27 +565,105 @@
 
 {% block extra_scripts %}
 <script>
-// Auto-generate Table of Contents from headings
+// Table of contents (sidebar + mobile), reading progress, copy link
 (function() {
     var body = document.querySelector('.blog-body');
-    var tocContainer = document.getElementById('blog-toc-container');
-    var toc = document.getElementById('blog-toc');
-    if (!body || !toc) return;
-    
-    var headings = body.querySelectorAll('h2, h3');
-    if (headings.length < 2) return;
-    
-    tocContainer.style.display = 'block';
-    
-    headings.forEach(function(h, i) {
-        var id = 'section-' + i;
-        h.id = id;
-        var a = document.createElement('a');
-        a.href = '#' + id;
-        a.textContent = h.textContent;
-        a.className = 'toc-' + h.tagName.toLowerCase();
-        toc.appendChild(a);
+    if (!body) return;
+
+    // Reading progress bar (removed again when PJAX navigates away)
+    document.querySelectorAll('.reading-progress').forEach(function(el) { el.remove(); });
+    var bar = document.createElement('div');
+    bar.className = 'reading-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = '<span></span>';
+    document.body.appendChild(bar);
+    var fill = bar.firstChild;
+    function teardown() {
+        window.removeEventListener('scroll', onScroll);
+        document.removeEventListener('nexiro:page-loaded', checkAlive);
+        bar.remove();
+    }
+    function checkAlive() { if (!document.body.contains(body)) teardown(); }
+    document.addEventListener('nexiro:page-loaded', checkAlive);
+    function onScroll() {
+        if (!document.body.contains(body)) { teardown(); return; }
+        var r = body.getBoundingClientRect();
+        var total = body.offsetHeight - window.innerHeight * 0.6;
+        var pct = Math.min(1, Math.max(0, -r.top / Math.max(total, 1)));
+        fill.style.transform = 'scaleX(' + pct + ')';
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // Headings -> readable anchors
+    var headings = [].slice.call(body.querySelectorAll('h2, h3')).filter(function(h) {
+        return !h.closest('.blog-toc-mobile, .blog-inarticle-quote-card, [class*="newsletter"], [class*="-card"]');
     });
+    var used = {};
+    headings.forEach(function(h, i) {
+        if (!h.id) {
+            var base = (h.textContent || '').toLowerCase().trim()
+                .replace(/[\s ]+/g, '-')
+                .replace(/[^\p{L}\p{N}-]+/gu, '')
+                .replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || ('section-' + i);
+            var id = base, n = 2;
+            while (used[id] || document.getElementById(id)) { id = base + '-' + n++; }
+            h.id = id;
+        }
+        used[h.id] = true;
+    });
+
+    var tocContainer = document.getElementById('blog-toc-container');
+    var mobile = document.getElementById('blogTocMobile');
+    var navs = [document.getElementById('blog-toc'), mobile ? mobile.querySelector('nav') : null].filter(Boolean);
+    if (headings.length >= 2 && navs.length) {
+        navs.forEach(function(nav) {
+            headings.forEach(function(h) {
+                var a = document.createElement('a');
+                a.href = '#' + h.id;
+                a.textContent = h.textContent;
+                a.className = 'toc-' + h.tagName.toLowerCase();
+                nav.appendChild(a);
+            });
+        });
+        if (tocContainer) tocContainer.style.display = 'block';
+        if (mobile) {
+            mobile.hidden = false;
+            mobile.querySelector('nav').addEventListener('click', function(e) {
+                if (e.target.tagName === 'A') mobile.open = false;
+            });
+        }
+        if ('IntersectionObserver' in window) {
+            var links = document.querySelectorAll('.blog-toc a');
+            var io = new IntersectionObserver(function(entries) {
+                entries.forEach(function(en) {
+                    if (!en.isIntersecting) return;
+                    links.forEach(function(l) {
+                        l.classList.toggle('active', l.getAttribute('href') === '#' + en.target.id);
+                    });
+                });
+            }, { rootMargin: '-90px 0px -70% 0px' });
+            headings.forEach(function(h) { io.observe(h); });
+        }
+    }
+
+    // Copy link with inline confirmation
+    var copyBtn = document.getElementById('copyLinkBtn');
+    if (copyBtn) {
+        copyBtn.addEventListener('click', function() {
+            var url = window.location.href.split('#')[0];
+            var done = function() {
+                copyBtn.classList.add('copied');
+                var tip = document.createElement('span');
+                tip.className = 'copy-toast';
+                tip.textContent = copyBtn.getAttribute('data-copied');
+                copyBtn.appendChild(tip);
+                setTimeout(function() { copyBtn.classList.remove('copied'); tip.remove(); }, 1800);
+            };
+            if (navigator.clipboard) { navigator.clipboard.writeText(url).then(done, done); }
+            else { var t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove(); done(); }
+        });
+    }
 })();
 </script>
 {% endblock %}

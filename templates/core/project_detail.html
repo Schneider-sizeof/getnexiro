@@ -155,13 +155,9 @@
     position: relative;
     overflow: hidden;
     width: 100%;
-    height: 520px;
+    aspect-ratio: 16 / 10;
+    max-height: 640px;
     background: #050811;
-}
-@media (max-width: 768px) {
-    .showcase-viewport {
-        height: 320px;
-    }
 }
 .showcase-track {
     display: flex;
@@ -582,7 +578,7 @@
                     </div>
                     <div class="spec-box-meta">
                         <span class="spec-box-k">{% trans "Year & Duration" %}</span>
-                        <strong class="spec-box-v">{{ project.year|default:"2025" }} • {{ project.duration|default:"3 Months" }}</strong>
+                        <strong class="spec-box-v">{{ project.year|default:"2025" }} • {{ project.duration|default:"3 Months"|localize_units }}</strong>
                     </div>
                 </div>
 
@@ -789,6 +785,30 @@
                 </div>
             </aside>
         </div>
+
+        {# ── 5b. PREVIOUS / NEXT CASE STUDY ── #}
+        {% if prev_project or next_project %}
+        <nav class="case-nav" aria-label="{% trans 'Case study navigation' %}">
+            {% if prev_project %}
+            <a href="{% url 'core:project_detail' prev_project.slug %}" class="case-nav-link case-nav-prev" rel="prev">
+                <span class="case-nav-arrow" aria-hidden="true">←</span>
+                <span class="case-nav-text">
+                    <span class="case-nav-label">{% trans "Previous case study" %}</span>
+                    <span class="case-nav-title">{{ prev_project.title }}</span>
+                </span>
+            </a>
+            {% endif %}
+            {% if next_project %}
+            <a href="{% url 'core:project_detail' next_project.slug %}" class="case-nav-link case-nav-next" rel="next">
+                <span class="case-nav-text">
+                    <span class="case-nav-label">{% trans "Next case study" %}</span>
+                    <span class="case-nav-title">{{ next_project.title }}</span>
+                </span>
+                <span class="case-nav-arrow" aria-hidden="true">→</span>
+            </a>
+            {% endif %}
+        </nav>
+        {% endif %}
 
         {# ── 6. RELATED CASE STUDIES ── #}
         {% if related_projects %}

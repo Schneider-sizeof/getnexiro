@@ -2670,3 +2670,77 @@ class BrandedVisualsTests(TestCase):
         self.assertIn('&lt;b&gt;', html)  # plain text is escaped
         self.assertEqual(lines_to_list('<ul><li>x</li></ul>'), '<ul><li>x</li></ul>')
         self.assertEqual(lines_to_list(''), '')
+
+
+class SiteWideImprovementsTests(TestCase):
+    """Localized banners, tech chips, unit translation, case navigation, 404, legal pages."""
+
+    def test_split_tech_and_localize_units(self):
+        from django.utils import translation
+        from core.templatetags.core_tags import split_tech, localize_units
+        self.assertEqual(split_tech('Django 5 (Python), PostgreSQL / Redis; Docker', 3),
+                         ['Django 5', 'PostgreSQL', 'Redis'])
+        self.assertEqual(split_tech('', 3), [])
+        with translation.override('fr'):
+            self.assertEqual(localize_units('4 — 12 Weeks'), '4 — 12 semaines')
+        with translation.override('ar'):
+            self.assertIn('أسابيع', localize_units('4 - 12 weeks'))
+        with translation.override('en'):
+            self.assertEqual(localize_units('4 — 12 Weeks'), '4 — 12 Weeks')
+
+    def test_localized_banner_files_exist_for_every_language(self):
+        from core.blog_banners import localized_banner_static
+        # English uses featured_image (the seeded copy of <slug>.jpg)
+        self.assertIsNone(localized_banner_static('website-cost-morocco-price-guide', 'en'))
+        for lang in ('fr', 'ar'):
+            path = localized_banner_static('website-cost-morocco-price-guide', lang)
+            self.assertEqual(path, f'images/blog/website-cost-morocco-price-guide-{lang}.jpg')
+
+    def test_banner_url_uses_language_specific_file(self):
+        from django.utils import translation
+        from core.blog_seeds import seed_all_blogs
+        from core.models import BlogPost
+        from core.templatetags.core_tags import banner_url
+        seed_all_blogs()
+        post = BlogPost.objects.get(slug='website-cost-morocco-price-guide')
+        with translation.override('ar'):
+            self.assertTrue(banner_url(post).endswith('website-cost-morocco-price-guide-ar.jpg'))
+        resp = self.client.get('/fr/blog/')
+        self.assertContains(resp, 'website-cost-morocco-price-guide-fr.jpg')
+
+    def test_project_prev_next_navigation(self):
+        from core.models import Project
+        projects = list(Project.objects.all())
+        if len(projects) < 2:
+            from django.core.management import call_command
+            call_command('seed_data', verbosity=0)
+            projects = list(Project.objects.all())
+        self.assertGreaterEqual(len(projects), 2)
+        resp = self.client.get(f'/en/projects/{projects[0].slug}/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'class="case-nav')
+        self.assertIsNotNone(resp.context['prev_project'])
+        self.assertIsNotNone(resp.context['next_project'])
+
+    def test_custom_404_page_offers_search_and_links(self):
+        from django.test import override_settings
+        with override_settings(DEBUG=False):
+            resp = self.client.get('/fr/definitely-missing-page/')
+        self.assertEqual(resp.status_code, 404)
+        self.assertContains(resp, 'name="q"', status_code=404)
+        self.assertContains(resp, 'noindex', status_code=404)
+
+    def test_legal_pages_seeded_in_three_languages(self):
+        from core.legal_content import LEGAL_PAGES
+        law = {'privacy-policy': '09-08', 'terms-of-service': '31-08'}
+        self.assertEqual(set(LEGAL_PAGES), set(law))
+        for slug, page in LEGAL_PAGES.items():
+            for lang in ('en', 'fr', 'ar'):
+                self.assertTrue(page[f'title_{lang}'])
+                self.assertIn(law[slug], page[f'body_{lang}'], (slug, lang))
+
+    def test_home_shows_latest_articles(self):
+        from core.blog_seeds import seed_all_blogs
+        seed_all_blogs()
+        resp = self.client.get('/en/')
+        self.assertContains(resp, 'section-home-blog')

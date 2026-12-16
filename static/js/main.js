@@ -822,3 +822,34 @@ document.addEventListener('DOMContentLoaded', () => {
         initPagePartC();
     };
 });
+
+/* Live studio status (Mon–Fri 09:00–18:00, Africa/Casablanca) */
+(function () {
+    function initOpenStatus() {
+        var els = document.querySelectorAll('[data-open-status]');
+        if (!els.length || !window.Intl) return;
+        var now = new Date(), parts = {};
+        try {
+            new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Casablanca', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+                .formatToParts(now).forEach(function (p) { parts[p.type] = p.value; });
+        } catch (e) { return; }
+        var hour = parseInt(parts.hour, 10) % 24, minute = parseInt(parts.minute, 10);
+        var weekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].indexOf(parts.weekday) !== -1;
+        var mins = hour * 60 + minute;
+        var open = weekday && mins >= 9 * 60 && mins < 18 * 60;
+        var clock = ('0' + hour).slice(-2) + ':' + ('0' + minute).slice(-2);
+        els.forEach(function (el) {
+            el.classList.toggle('is-open', open);
+            el.classList.toggle('is-closed', !open);
+            var txt = el.querySelector('.open-status-text');
+            if (txt) {
+                txt.textContent = (open ? el.getAttribute('data-text-open') : el.getAttribute('data-text-closed')) +
+                    ' · ' + el.getAttribute('data-text-time') + ' ' + clock;
+            }
+            el.hidden = false;
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initOpenStatus);
+    else initOpenStatus();
+    document.addEventListener('nexiro:page-loaded', initOpenStatus);
+})();

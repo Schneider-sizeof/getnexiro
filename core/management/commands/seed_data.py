@@ -1393,107 +1393,11 @@ class Command(BaseCommand):
         from core.blog_seeds import seed_all_blogs
         seed_all_blogs(self.stdout)
 
-        # ── 12. Legal Pages ──
+        # ── 12. Legal Pages (full texts live in core/legal_content.py) ──
+        from core.legal_content import LEGAL_PAGES
         LegalPage.objects.all().delete()
-        LegalPage.objects.create(
-            slug='privacy-policy',
-            title_en='Privacy Policy',
-            title_fr='Politique de Confidentialit\u00e9',
-            title_ar='\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629',
-            body_en=(
-                '<h2>Introduction</h2>'
-                '<p>getNexiro (\"we\", \"us\", or \"our\") operates the website getnexiro.com. '
-                'This page informs you of our policies regarding the collection, use, and disclosure of personal data.</p>'
-                '<h2>Information We Collect</h2>'
-                '<p>We collect information you provide directly: name, email, phone, company name, and project details '
-                'when you fill out a contact form, request a quote, subscribe to our newsletter, or book a discovery call.</p>'
-                '<h2>How We Use Your Information</h2>'
-                '<p>We use the information to respond to inquiries, send proposals, improve our website, '
-                'and send newsletters (only with your consent).</p>'
-                '<h2>Cookies</h2>'
-                '<p>We use cookies only after obtaining your consent via our cookie banner. '
-                'You can withdraw consent at any time by clearing your browser cookies.</p>'
-                '<h2>Data Sharing</h2>'
-                '<p>We do not sell, trade, or rent your personal information.</p>'
-                '<h2>Your Rights</h2>'
-                '<p>You have the right to access, correct, or delete your personal data. '
-                'Contact us at <a href=\"mailto:contact@getnexiro.com\">contact@getnexiro.com</a>.</p>'
-                '<p><em>Last updated: 2026</em></p>'
-            ),
-            body_fr=(
-                '<h2>Introduction</h2>'
-                '<p>getNexiro exploite le site web getnexiro.com. Cette page vous informe de nos politiques '
-                'concernant la collecte et l\u2019utilisation de donn\u00e9es personnelles.</p>'
-                '<h2>Informations collect\u00e9es</h2>'
-                '<p>Nous collectons les informations que vous nous fournissez : nom, email, t\u00e9l\u00e9phone, '
-                'entreprise et d\u00e9tails du projet via nos formulaires.</p>'
-                '<h2>Cookies</h2>'
-                '<p>Nous n\u2019utilisons des cookies qu\u2019apr\u00e8s avoir obtenu votre consentement.</p>'
-                '<h2>Vos droits</h2>'
-                '<p>Vous avez le droit d\u2019acc\u00e9der, de corriger ou de supprimer vos donn\u00e9es. '
-                'Contactez-nous \u00e0 <a href=\"mailto:contact@getnexiro.com\">contact@getnexiro.com</a>.</p>'
-                '<p><em>Derni\u00e8re mise \u00e0 jour : 2026</em></p>'
-            ),
-            body_ar=(
-                '<h2>\u0645\u0642\u062f\u0645\u0629</h2>'
-                '<p>\u062a\u0634\u063a\u0651\u0644 getNexiro \u0645\u0648\u0642\u0639 getnexiro.com. '
-                '\u062a\u0648\u0636\u062d \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062d\u0629 '
-                '\u0633\u064a\u0627\u0633\u0627\u062a\u0646\u0627 \u0627\u0644\u0645\u062a\u0639\u0644\u0642\u0629 '
-                '\u0628\u062c\u0645\u0639 \u0648\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a.</p>'
-                '<h2>\u062d\u0642\u0648\u0642\u0643</h2>'
-                '<p>\u0644\u062f\u064a\u0643 \u0627\u0644\u062d\u0642 \u0641\u064a \u0627\u0644\u0648\u0635\u0648\u0644 '
-                '\u0625\u0644\u0649 \u0628\u064a\u0627\u0646\u0627\u062a\u0643 \u0623\u0648 \u062a\u0635\u062d\u064a\u062d\u0647\u0627 '
-                '\u0623\u0648 \u062d\u0630\u0641\u0647\u0627. '
-                '\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0646\u0627 \u0639\u0644\u0649 '
-                '<a href=\"mailto:contact@getnexiro.com\">contact@getnexiro.com</a>.</p>'
-            ),
-        )
-        LegalPage.objects.create(
-            slug='terms-of-service',
-            title_en='Terms of Service',
-            title_fr='Conditions G\u00e9n\u00e9rales d\u2019Utilisation',
-            title_ar='\u0634\u0631\u0648\u0637 \u0627\u0644\u062e\u062f\u0645\u0629',
-            body_en=(
-                '<h2>Acceptance of Terms</h2>'
-                '<p>By accessing getnexiro.com, you agree to be bound by these Terms of Service.</p>'
-                '<h2>Services</h2>'
-                '<p>getNexiro provides web development, mobile apps, UI/UX design, technical consulting, '
-                'and related digital services. All project engagements are subject to separate contracts.</p>'
-                '<h2>Intellectual Property</h2>'
-                '<p>All content on this website is the property of getNexiro and protected by intellectual property laws.</p>'
-                '<h2>Limitation of Liability</h2>'
-                '<p>getNexiro shall not be liable for any indirect or consequential damages arising from the use of this website.</p>'
-                '<h2>Governing Law</h2>'
-                '<p>These terms are governed by the laws of the Kingdom of Morocco. '
-                'Disputes shall be subject to the jurisdiction of the courts of Tangier.</p>'
-                '<h2>Contact</h2>'
-                '<p>Questions? Contact us at <a href=\"mailto:contact@getnexiro.com\">contact@getnexiro.com</a></p>'
-                '<p><em>Last updated: 2026</em></p>'
-            ),
-            body_fr=(
-                '<h2>Acceptation des conditions</h2>'
-                '<p>En acc\u00e9dant \u00e0 getnexiro.com, vous acceptez ces Conditions G\u00e9n\u00e9rales.</p>'
-                '<h2>Services</h2>'
-                '<p>getNexiro fournit des services de d\u00e9veloppement web, applications mobiles, '
-                'design UI/UX et conseil technique.</p>'
-                '<h2>Loi applicable</h2>'
-                '<p>Ces conditions sont r\u00e9gies par les lois du Royaume du Maroc.</p>'
-                '<h2>Contact</h2>'
-                '<p>Contactez-nous \u00e0 <a href=\"mailto:contact@getnexiro.com\">contact@getnexiro.com</a></p>'
-                '<p><em>Derni\u00e8re mise \u00e0 jour : 2026</em></p>'
-            ),
-            body_ar=(
-                '<h2>\u0642\u0628\u0648\u0644 \u0627\u0644\u0634\u0631\u0648\u0637</h2>'
-                '<p>\u0628\u0627\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 getnexiro.com '
-                '\u0641\u0625\u0646\u0643 \u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 \u0647\u0630\u0647 \u0627\u0644\u0634\u0631\u0648\u0637.</p>'
-                '<h2>\u0627\u0644\u062e\u062f\u0645\u0627\u062a</h2>'
-                '<p>\u062a\u0642\u062f\u0645 getNexiro \u062e\u062f\u0645\u0627\u062a \u062a\u0637\u0648\u064a\u0631 '
-                '\u0627\u0644\u0648\u064a\u0628 \u0648\u062a\u0637\u0628\u064a\u0642\u0627\u062a \u0627\u0644\u062c\u0648\u0627\u0644 '
-                '\u0648\u062a\u0635\u0645\u064a\u0645 UI/UX.</p>'
-                '<h2>\u0627\u062a\u0635\u0644 \u0628\u0646\u0627</h2>'
-                '<p><a href=\"mailto:contact@getnexiro.com\">contact@getnexiro.com</a></p>'
-            ),
-        )
+        for legal_slug, legal in LEGAL_PAGES.items():
+            LegalPage.objects.create(slug=legal_slug, **{k: v.strip() for k, v in legal.items()})
         self.stdout.write('  [OK] Created 2 legal pages (Privacy Policy + Terms)')
 
         # ── 13. FAQs ──

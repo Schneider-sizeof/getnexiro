@@ -590,7 +590,7 @@
                         <span>{% trans "Typical Timeline" %}</span>
                     </h3>
                     <div class="timeline-badge">
-                        {{ service.timeline }}
+                        {{ service.timeline|localize_units }}
                     </div>
                 </div>
                 {% endif %}

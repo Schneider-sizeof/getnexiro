@@ -165,7 +165,7 @@
                         {% if product.is_digital %}
                         <span class="ship-badge ship-digital">⚡ {% trans "Instant Download" %}</span>
                         {% else %}
-                        <span class="ship-badge">🌍 {{ product.estimated_delivery_ma }}</span>
+                        <span class="ship-badge">🌍 {{ product.estimated_delivery_ma|localize_units }}</span>
                         {% if product.allow_cod_morocco %}
                         <span class="ship-badge ship-cod">🇲🇦 {% trans "COD OK" %}</span>
                         {% endif %}

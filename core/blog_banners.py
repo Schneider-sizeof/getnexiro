@@ -41,7 +41,26 @@ CATEGORY_ACCENTS = {
 DEFAULT_ACCENT = ((14, 165, 233), (125, 211, 252))
 
 
-def _font(size, weight='bold'):
+ARABIC_FONT = FONT_DIR / 'Cairo-Variable.ttf'
+
+FOOTER_TAGLINES = {
+    'en': 'Web & App Development  •  Tangier, Morocco',
+    'fr': 'Développement web & mobile  •  Tanger, Maroc',
+    'ar': 'تطوير المواقع والتطبيقات  •  طنجة، المغرب',
+}
+
+
+def _font(size, weight='bold', lang='en'):
+    if lang == 'ar':
+        try:
+            font = ImageFont.truetype(str(ARABIC_FONT), size)
+            try:
+                font.set_variation_by_axes([800 if weight == 'bold' else 600, 0])
+            except Exception:
+                pass
+            return font
+        except Exception:
+            pass
     name = 'Inter-Bold.otf' if weight == 'bold' else 'Inter-Medium.otf'
     path = FONT_DIR / name
     try:
@@ -53,13 +72,22 @@ def _font(size, weight='bold'):
             return ImageFont.load_default()
 
 
-def _wrap_title(draw, title, font, max_width, max_lines):
+def _tl(draw, text, font, lang):
+    if lang == 'ar':
+        try:
+            return draw.textlength(text, font=font, direction='rtl', language='ar')
+        except Exception:
+            pass
+    return draw.textlength(text, font=font)
+
+
+def _wrap_title(draw, title, font, max_width, max_lines, lang='en'):
     """Wrap a title to fit max_width using real glyph metrics."""
     words = title.split()
     lines, current = [], ''
     for word in words:
         trial = f'{current} {word}'.strip()
-        if draw.textlength(trial, font=font) <= max_width:
+        if _tl(draw, trial, font, lang) <= max_width:
             current = trial
         else:
             if current:
@@ -70,14 +98,16 @@ def _wrap_title(draw, title, font, max_width, max_lines):
     if len(lines) > max_lines:
         lines = lines[:max_lines]
         last = lines[-1]
-        while draw.textlength(last + '…', font=font) > max_width and ' ' in last:
+        while _tl(draw, last + '…', font, lang) > max_width and ' ' in last:
             last = last.rsplit(' ', 1)[0]
         lines[-1] = last.rstrip(',:;—-') + '…'
     return lines
 
 
-def render_banner(title, category_slug, category_name, out_path, kicker=None):
-    """Render a branded 1200x630 JPEG banner to out_path."""
+def render_banner(title, category_slug, category_name, out_path, kicker=None, lang='en'):
+    """Render a branded 1200x630 JPEG banner to out_path (mirrored for Arabic)."""
+    rtl = lang == 'ar'
+    tkw = {'direction': 'rtl', 'language': 'ar'} if rtl else {}
     primary, light = CATEGORY_ACCENTS.get(category_slug, DEFAULT_ACCENT)
 
     # 1. Background: deep navy vertical gradient
@@ -121,53 +151,89 @@ def render_banner(title, category_slug, category_name, out_path, kicker=None):
         logo_w = 270
         logo_h = int(logo.height * logo_w / logo.width)
         logo = logo.resize((logo_w, logo_h), Image.LANCZOS)
-        img.paste(logo, (64, 52), logo)
+        img.paste(logo, (WIDTH - 64 - logo_w if rtl else 64, 52), logo)
     except Exception:
         draw.text((64, 60), 'getNexiro', fill=(34, 211, 238), font=_font(40))
 
-    # 6. Category pill (top-right)
-    font_pill = _font(19)
-    pill_text = (kicker or category_name).upper()
-    tw = draw.textlength(pill_text, font=font_pill)
+    # 6. Category pill (top-right; top-left for Arabic)
+    font_pill = _font(19, lang=lang) if not rtl else _font(20, 'medium', lang)
+    pill_text = (kicker or category_name)
+    pill_text = pill_text if rtl else pill_text.upper()
+    tw = _tl(draw, pill_text, font_pill, lang)
     pill_w = int(tw + 44)
-    px2 = WIDTH - 64
-    px1 = px2 - pill_w
+    if rtl:
+        px1 = 64
+        px2 = px1 + pill_w
+    else:
+        px2 = WIDTH - 64
+        px1 = px2 - pill_w
     draw.rounded_rectangle([px1, 72, px2, 114], radius=21, fill=(15, 23, 42), outline=primary, width=2)
-    draw.text((px1 + 22, 82), pill_text, fill=light, font=font_pill)
+    if rtl:
+        draw.text(((px1 + px2) / 2, 93), pill_text, fill=light, font=font_pill, anchor='mm', **tkw)
+    else:
+        draw.text((px1 + 22, 82), pill_text, fill=light, font=font_pill)
 
     # 7. Title (auto-size to fit 3 lines)
     max_text_w = WIDTH - 128
-    for size in (58, 54, 50, 46, 42):
-        font_title = _font(size)
-        lines = _wrap_title(draw, title, font_title, max_text_w, 3)
+    sizes = (52, 48, 44, 40, 37) if rtl else (58, 54, 50, 46, 42)
+    for size in sizes:
+        font_title = _font(size, lang=lang)
+        lines = _wrap_title(draw, title, font_title, max_text_w, 3, lang)
         if len(lines) <= 3 and not lines[-1].endswith('…'):
             break
-    line_h = int(size * 1.22)
+    line_h = int(size * (1.5 if rtl else 1.22))
     block_h = line_h * len(lines)
-    y = 200 + max(0, (3 * line_h - block_h) // 2)
+    y = (190 if rtl else 200) + max(0, (3 * line_h - block_h) // 2)
     for line in lines:
-        draw.text((64, y), line, fill=(248, 250, 252), font=font_title)
+        if rtl:
+            draw.text((WIDTH - 64, y), line, fill=(248, 250, 252), font=font_title, anchor='ra', **tkw)
+        else:
+            draw.text((64, y), line, fill=(248, 250, 252), font=font_title)
         y += line_h
 
     # 8. Accent bar + footer
-    draw.rounded_rectangle([64, 486, 224, 492], radius=3, fill=primary)
+    if rtl:
+        draw.rounded_rectangle([WIDTH - 224, 486, WIDTH - 64, 492], radius=3, fill=primary)
+    else:
+        draw.rounded_rectangle([64, 486, 224, 492], radius=3, fill=primary)
     draw.line([64, 520, WIDTH - 64, 520], fill=(51, 65, 85), width=1)
     font_footer = _font(22)
-    font_footer_sm = _font(19, weight='medium')
-    draw.ellipse([66, 549, 78, 561], fill=(34, 197, 94))
-    draw.text((92, 540), 'getnexiro.com', fill=(56, 189, 248), font=font_footer)
-    right = 'Web & App Development  •  Tangier, Morocco'
-    rw = draw.textlength(right, font=font_footer_sm)
-    draw.text((WIDTH - 64 - rw, 543), right, fill=(148, 163, 184), font=font_footer_sm)
+    font_footer_sm = _font(20 if rtl else 19, weight='medium', lang=lang)
+    right = FOOTER_TAGLINES.get(lang, FOOTER_TAGLINES['en'])
+    if rtl:
+        dw = draw.textlength('getnexiro.com', font=font_footer)
+        draw.ellipse([WIDTH - 78, 549, WIDTH - 66, 561], fill=(34, 197, 94))
+        draw.text((WIDTH - 92 - dw, 540), 'getnexiro.com', fill=(56, 189, 248), font=font_footer)
+        draw.text((64, 555), right, fill=(148, 163, 184), font=font_footer_sm, anchor='lm', **tkw)
+    else:
+        draw.ellipse([66, 549, 78, 561], fill=(34, 197, 94))
+        draw.text((92, 540), 'getnexiro.com', fill=(56, 189, 248), font=font_footer)
+        rw = _tl(draw, right, font_footer_sm, lang)
+        draw.text((WIDTH - 64 - rw, 543), right, fill=(148, 163, 184), font=font_footer_sm)
 
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(str(out_path), 'JPEG', quality=86, optimize=True, progressive=True)
+    img.save(str(out_path), 'JPEG', quality=82, optimize=True, progressive=True)
     return out_path
 
 
-def static_banner_path(slug):
-    return STATIC_BANNER_DIR / f'{slug}.jpg'
+def static_banner_path(slug, lang='en'):
+    suffix = '' if lang in ('en', '', None) else f'-{lang}'
+    return STATIC_BANNER_DIR / f'{slug}{suffix}.jpg'
+
+
+_BANNER_CACHE = {}
+
+
+def localized_banner_static(slug, lang):
+    """Static path ('images/blog/<slug>-fr.jpg') of a committed localized banner, or None."""
+    if not slug or not lang or lang == 'en':
+        return None
+    key = (slug, lang)
+    if key not in _BANNER_CACHE:
+        path = static_banner_path(slug, lang)
+        _BANNER_CACHE[key] = f'images/blog/{path.name}' if path.exists() else None
+    return _BANNER_CACHE[key]
 
 
 def install_blog_banner(slug, title=None, category_slug=None, category_name=None):

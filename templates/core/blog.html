@@ -18,7 +18,7 @@
             "@type": "BlogPosting",
             "headline": "{{ p.title|escapejs }}",
             "url": "{{ SITE_URL }}{% url 'core:blog_detail' p.slug %}",
-            {% if p.featured_image %}"image": "{{ SITE_URL }}{{ p.featured_image.url }}",{% endif %}
+            {% if p.featured_image %}"image": "{{ SITE_URL }}{{ p|banner_url }}",{% endif %}
             "datePublished": "{{ p.published_at|date:'c' }}"
         }{% if not forloop.last %},{% endif %}{% endfor %}
     ]{% endif %}
@@ -145,7 +145,7 @@
     box-shadow: 0 12px 40px rgba(0,0,0,0.3);
 }
 .blog-card-image {
-    width: 100%; height: 200px;
+    width: 100%; height: auto; aspect-ratio: 1200 / 630;
     object-fit: cover; display: block;
 }
 .blog-card-image-placeholder {
@@ -253,11 +253,11 @@
             <article class="blog-card glass-card" itemscope itemtype="https://schema.org/BlogPosting">
                 {% if post.featured_image %}
                 <a href="{% url 'core:blog_detail' post.slug %}">
-                    <img src="{{ post.featured_image.url }}" alt="{{ post.featured_image_alt|default:post.title }}" class="blog-card-image" itemprop="image" width="600" height="340" loading="lazy" decoding="async">
+                    <img src="{{ post|banner_url }}" alt="{{ post.title }}" class="blog-card-image" itemprop="image" width="600" height="315" loading="lazy" decoding="async">
                 </a>
                 {% else %}
                 <a href="{% url 'core:blog_detail' post.slug %}">
-                    <img src="{% static 'images/og-image.png' %}" alt="{{ post.title }} — getNexiro" class="blog-card-image" itemprop="image" width="600" height="340" loading="lazy" decoding="async">
+                    <img src="{% static 'images/og-image.png' %}" alt="{{ post.title }} — getNexiro" class="blog-card-image" itemprop="image" width="600" height="315" loading="lazy" decoding="async">
                 </a>
                 {% endif %}
                 <div class="blog-card-body">
