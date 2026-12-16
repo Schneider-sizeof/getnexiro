@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n core_tags %}
 
 {% block structured_data %}
 {% include "core/includes/jsonld_breadcrumb.html" %}
@@ -139,7 +139,7 @@
                 {% if page.why_choose_us %}
                 <div class="city-content-card">
                     <h2>{% trans "Why Choose" %} {{ config.site_name }} {% trans "in" %} {{ page.city_name }}?</h2>
-                    {{ page.why_choose_us|safe }}
+                    {{ page.why_choose_us|lines_to_list }}
                 </div>
                 {% endif %}
 
@@ -213,7 +213,7 @@
                 <div class="city-sidebar-card">
                     <h3 class="city-sidebar-title">{% trans "Areas We Serve" %}</h3>
                     {% for cp in other_cities %}
-                    <a href="{% url 'core:city_service_page' service.slug cp.slug %}" class="city-link-card">
+                    <a href="{{ cp.get_absolute_url }}" class="city-link-card">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" aria-hidden="true" style="display:inline-block; vertical-align:middle; margin-right:4px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                         <span>{{ cp.city_name }}</span>
                     </a>

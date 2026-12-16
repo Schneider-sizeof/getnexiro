@@ -191,7 +191,7 @@ class CanonicalHostMiddleware:
             canonical_host = re.sub(r'^www\.', '', host)
             raw_path = request.path_info
             # Directly compute final canonical path so this is a 1-hop 301 redirect
-            if raw_path.startswith(('/static/', '/media/', '/admin/', '/robots.txt', '/sitemap.xml', '/i18n/', '/favicon.ico', '/site.webmanifest')):
+            if raw_path.startswith(('/static/', '/media/', '/admin/', '/robots.txt', '/sitemap.xml', '/llms.txt', '/i18n/', '/favicon.ico', '/site.webmanifest')):
                 target_path = raw_path
             else:
                 target_path = clean_language_path(raw_path)
@@ -232,7 +232,7 @@ class UrlNormalizationMiddleware:
         path = request.path_info
 
         # Skip static / media / admin / robots / sitemap / icons / manifest
-        if path.startswith(('/static/', '/media/', '/admin/', '/robots.txt', '/sitemap.xml', '/i18n/', '/favicon.ico', '/site.webmanifest')):
+        if path.startswith(('/static/', '/media/', '/admin/', '/robots.txt', '/sitemap.xml', '/llms.txt', '/i18n/', '/favicon.ico', '/site.webmanifest')):
             return self.get_response(request)
 
         # 2. Check for duplicate or trailing language codes (e.g. /ar/من-نحن/ar/ar/ -> /ar/من-نحن/)

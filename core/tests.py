@@ -2556,3 +2556,117 @@ class StoreDropshipAndPaymentTests(TestCase):
         res_prod = self.client.get(self.gear.get_absolute_url())
         self.assertContains(res_prod, 'width="800"')
         self.assertContains(res_prod, 'height="600"')
+
+
+class PracticalGuidesSeoTests(TestCase):
+    """Content and SEO guarantees for the 20 practical guide posts."""
+
+    def test_guide_metadata_lengths_and_banners(self):
+        from pathlib import Path
+        from django.conf import settings
+        from core.blog_guides import ALL_GUIDE_POSTS
+
+        self.assertEqual(len(ALL_GUIDE_POSTS), 20)
+        slugs = [p['slug'] for p in ALL_GUIDE_POSTS]
+        self.assertEqual(len(slugs), len(set(slugs)))
+        for p in ALL_GUIDE_POSTS:
+            for lang in ('en', 'fr', 'ar'):
+                # " | getNexiro" suffix leaves 48 chars before the 60-char limit
+                self.assertLessEqual(len(p[f'meta_title_{lang}']), 48, (p['slug'], lang))
+                self.assertGreaterEqual(len(p[f'meta_description_{lang}']), 120, (p['slug'], lang))
+                self.assertLessEqual(len(p[f'meta_description_{lang}']), 155, (p['slug'], lang))
+                self.assertTrue(p[f'body_{lang}'].strip())
+            banner = Path(settings.BASE_DIR) / 'static' / 'images' / 'blog' / f"{p['slug']}.jpg"
+            self.assertTrue(banner.exists(), banner)
+
+    def test_seed_creates_guides_with_stable_dates_author_and_image(self):
+        from core.blog_seeds import seed_all_blogs
+        from core.blog_guides import ALL_GUIDE_POSTS
+
+        seed_all_blogs()
+        first = BlogPost.objects.get(slug=ALL_GUIDE_POSTS[0]['slug'])
+        published = first.published_at
+        self.assertEqual(published.strftime('%Y-%m-%d'), ALL_GUIDE_POSTS[0]['published'])
+        self.assertIsNotNone(first.author)
+        self.assertEqual(str(first.featured_image), f"blog/{first.slug}.jpg")
+        seed_all_blogs()
+        first.refresh_from_db()
+        self.assertEqual(first.published_at, published)
+
+    def test_llms_txt_served(self):
+        response = self.client.get('/llms.txt')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('text/plain', response['Content-Type'])
+        self.assertIn('# getNexiro', response.content.decode())
+
+
+class CityPageLegacySlugLoopTests(TestCase):
+    """Regression: a city page stored with a legacy long slug must not loop (ERR_TOO_MANY_REDIRECTS)."""
+
+    def setUp(self):
+        self.service = Service.objects.create(
+            title_en='Web Development', title_fr='Développement Web', title_ar='تطوير الويب',
+            slug='web-development', description_en='Web dev services',
+            icon='icon-web', is_featured=True, order=1,
+        )
+        self.page = CityServicePage.objects.create(
+            service=self.service, city='meknes', slug='meknes',
+            h1_en='Web Development in Meknes', intro_en='Intro', body_en='<p>Body</p>',
+            is_published=True, noindex=False,
+        )
+        # Simulate production data: legacy long slug written directly (bypassing save()).
+        CityServicePage.objects.filter(pk=self.page.pk).update(slug='web-development-meknes')
+
+    def test_save_normalizes_legacy_slug(self):
+        page = CityServicePage.objects.get(pk=self.page.pk)
+        page.save()
+        self.assertEqual(page.slug, 'meknes')
+
+    def test_short_and_long_urls_resolve_without_loop(self):
+        activate('en')
+        short_url = reverse('core:city_service_page', args=['web-development', 'meknes'])
+        long_url = reverse('core:city_service_page', args=['web-development', 'web-development-meknes'])
+
+        response = self.client.get(short_url)
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.get(long_url)
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response['Location'], short_url)
+        self.assertEqual(self.client.get(response['Location']).status_code, 200)
+
+        self.page.refresh_from_db()
+        self.assertEqual(self.page.slug, 'meknes')
+        self.assertEqual(self.page.get_absolute_url(), short_url)
+
+
+class BrandedVisualsTests(TestCase):
+    """Branded project/client visuals and the city checklist filter."""
+
+    def test_every_seeded_project_has_committed_branded_images(self):
+        from pathlib import Path
+        from django.conf import settings
+        import re
+        seed_src = (Path(settings.BASE_DIR) / 'core' / 'management' / 'commands' / 'seed_data.py').read_text()
+        slugs = re.findall(r"'slug': '([a-z0-9-]+)',\n\s+'cat_slug'", seed_src)
+        self.assertGreaterEqual(len(slugs), 6)
+        from core.project_visuals import VARIANTS, static_path
+        for slug in slugs:
+            for variant in VARIANTS:
+                self.assertTrue(static_path(slug, variant).exists(), f'{slug} {variant} missing')
+
+    def test_seed_no_longer_uses_stock_photos_for_projects_or_clients(self):
+        from pathlib import Path
+        from django.conf import settings
+        src = (Path(settings.BASE_DIR) / 'core' / 'management' / 'commands' / 'seed_data.py').read_text()
+        self.assertIn("branded_image_file(pdata['slug'], 'cover')", src)
+        self.assertIn('branded_client_logo(name, filename)', src)
+
+    def test_lines_to_list_filter(self):
+        from core.templatetags.core_tags import lines_to_list
+        html = lines_to_list('First point\nSecond <b>point</b>')
+        self.assertIn('<ul class="city-check-list">', html)
+        self.assertIn('<li>First point</li>', html)
+        self.assertIn('&lt;b&gt;', html)  # plain text is escaped
+        self.assertEqual(lines_to_list('<ul><li>x</li></ul>'), '<ul><li>x</li></ul>')
+        self.assertEqual(lines_to_list(''), '')

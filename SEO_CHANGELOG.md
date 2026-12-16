@@ -206,3 +206,19 @@ location /media/ {
   - 0 missing `<h1>` tags
   - 0 duplicate `<h1>` tags
   - 0 images missing `alt` attributes
+
+---
+
+## Phase 10 — Practical Guides & Content SEO (December 2026)
+
+- **20 new trilingual guides (EN/FR/AR)** in `core/blog_guides_*.py`, targeting high-intent searches: website and app costs in Morocco, launching an online store (COD, payments, delivery), Shopify vs WooCommerce vs custom, GEO / AI search, WhatsApp Business API, Morocco e-invoicing, Core Web Vitals, local SEO, MVPs, hiring models, security, law 09-08 / CNDP, PWA vs native, RAG assistants, SEO-safe redesigns, multilingual RTL sites, Odoo vs custom ERP, accessibility (WCAG 2.2 / EAA) and World Cup 2030 readiness. Every guide has meta titles ≤ 48 chars (fits the 60-char `| getNexiro` format), meta descriptions of 120–155 chars, FAQ sections and contextual links to services, packages, the quote tool and sibling guides (cluster linking).
+- **Branded 1200×630 banners with the getNexiro logo** for the guides and the 3 core posts, committed in `static/images/blog/` and copied to `MEDIA_ROOT/blog/` on seed (`core/blog_banners.py`, `python manage.py generate_blog_banners`). Inter fonts bundled in `core/assets/fonts/` (OFL) so rendering is identical on any server.
+- **Stable dates:** seeded posts get fixed `published_at`; `updated_at` (dateModified, `article:modified_time`, sitemap `lastmod`) is pinned to the content date instead of the deploy time.
+- **E-E-A-T:** team-authored posts are linked to the `getnexiro-engineering-team` Author profile (author URL in JSON-LD); personal bylines are kept.
+- **Structured data:** BlogPosting image width/height, numeric `wordCount`, Organization author type for the studio; `Blog` schema on the listing now includes the `blogPost` list.
+- **Sitemap:** image sitemap entries (`image:image`) for blog banners.
+- **Open Graph:** og:image always built on the canonical `SITE_URL` (no http/internal-host URLs behind the proxy).
+- **RSS:** site-wide `<link rel="alternate" type="application/rss+xml">`, feed excludes noindex posts, stable GUIDs.
+- **Category archives:** unique meta descriptions and BreadcrumbList.
+- **`/llms.txt`:** markdown site map for AI assistants (services, city pages, latest guides).
+- **Fix:** fresh databases seeded city pages with long legacy slugs, which the view redirected to the short slug and back (redirect loop); the seed now stores the canonical short slug.

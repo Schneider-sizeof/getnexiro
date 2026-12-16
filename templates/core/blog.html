@@ -12,14 +12,20 @@
     "description": "{{ page_seo_description|escapejs }}",
     "url": "{{ SITE_URL }}{{ request.path }}",
     "inLanguage": "{{ LANGUAGE_CODE|default:'en' }}",
-    "publisher": {"@id": "{{ SITE_URL }}/#organization"}
+    "publisher": {"@id": "{{ SITE_URL }}/#organization"}{% if posts %},
+    "blogPost": [{% for p in posts %}
+        {
+            "@type": "BlogPosting",
+            "headline": "{{ p.title|escapejs }}",
+            "url": "{{ SITE_URL }}{% url 'core:blog_detail' p.slug %}",
+            {% if p.featured_image %}"image": "{{ SITE_URL }}{{ p.featured_image.url }}",{% endif %}
+            "datePublished": "{{ p.published_at|date:'c' }}"
+        }{% if not forloop.last %},{% endif %}{% endfor %}
+    ]{% endif %}
 }
 </script>
 {% endblock %}
 
-{% block extra_head %}
-<link rel="alternate" type="application/rss+xml" title="{% trans 'getNexiro Blog RSS' %}" href="{% url 'core:blog_rss_feed' %}">
-{% endblock %}
 
 {% block content %}
 <style>

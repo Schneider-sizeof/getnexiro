@@ -2123,15 +2123,37 @@ class CityServicePage(SEOMixin):
     def city_name(self):
         return dict(self.CITY_CHOICES).get(self.city, self.city)
 
+    @staticmethod
+    def normalize_slug(slug, city, service_slug=None):
+        """
+        Return the canonical short city slug.
+        Legacy long slugs such as "web-development-meknes" (or any "<x>-<city>")
+        collapse to "meknes": the view 301-redirects long slugs to the short form,
+        so storing the long form creates an infinite redirect loop.
+        """
+        slug = (slug or '').strip()
+        if not slug:
+            return city
+        if city and (slug == city or slug.endswith(f'-{city}')):
+            return city
+        if service_slug and slug.startswith(f'{service_slug}-'):
+            return slug[len(service_slug) + 1:] or city
+        return slug
+
+    @property
+    def canonical_slug(self):
+        service_slug = self.service.slug if self.service_id else None
+        return self.normalize_slug(self.slug, self.city, service_slug)
+
     def get_absolute_url(self):
         return reverse('core:city_service_page', kwargs={
             'service_slug': self.service.slug,
-            'city_slug': self.slug,
+            'city_slug': self.canonical_slug,
         })
 
     def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = self.city
+        service_slug = self.service.slug if self.service_id else None
+        self.slug = self.normalize_slug(self.slug, self.city, service_slug)
         super().save(*args, **kwargs)
 
     class Meta:

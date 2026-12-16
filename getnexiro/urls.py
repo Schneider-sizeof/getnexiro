@@ -16,7 +16,7 @@ from django.conf.urls.i18n import i18n_patterns
 from django.views.generic import RedirectView
 
 # Non-prefixed URLs (language switcher endpoint, SEO, icons)
-from core.seo import robots_txt, sitemap_xml
+from core.seo import robots_txt, sitemap_xml, llms_txt
 urlpatterns = [
     # Permanent 301 redirect from root to default language (no 302 or Accept-Language sniffing)
     path('', RedirectView.as_view(url='/en/', permanent=True)),
@@ -26,6 +26,7 @@ urlpatterns = [
     path('robots.txt', robots_txt, name='robots_txt'),
     path('robots.txt/', RedirectView.as_view(url='/robots.txt', permanent=True)),
     path('sitemap.xml', sitemap_xml, name='sitemap_xml'),
+    path('llms.txt', llms_txt, name='llms_txt'),
     path('sitemap.xml/', RedirectView.as_view(url='/sitemap.xml', permanent=True)),
     path('favicon.ico', RedirectView.as_view(url='/static/images/favicon.ico', permanent=True)),
     path('favicon.ico/', RedirectView.as_view(url='/static/images/favicon.ico', permanent=True)),
