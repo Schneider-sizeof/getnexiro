@@ -2638,3 +2638,35 @@ class CityPageLegacySlugLoopTests(TestCase):
         self.page.refresh_from_db()
         self.assertEqual(self.page.slug, 'meknes')
         self.assertEqual(self.page.get_absolute_url(), short_url)
+
+
+class BrandedVisualsTests(TestCase):
+    """Branded project/client visuals and the city checklist filter."""
+
+    def test_every_seeded_project_has_committed_branded_images(self):
+        from pathlib import Path
+        from django.conf import settings
+        import re
+        seed_src = (Path(settings.BASE_DIR) / 'core' / 'management' / 'commands' / 'seed_data.py').read_text()
+        slugs = re.findall(r"'slug': '([a-z0-9-]+)',\n\s+'cat_slug'", seed_src)
+        self.assertGreaterEqual(len(slugs), 6)
+        from core.project_visuals import VARIANTS, static_path
+        for slug in slugs:
+            for variant in VARIANTS:
+                self.assertTrue(static_path(slug, variant).exists(), f'{slug} {variant} missing')
+
+    def test_seed_no_longer_uses_stock_photos_for_projects_or_clients(self):
+        from pathlib import Path
+        from django.conf import settings
+        src = (Path(settings.BASE_DIR) / 'core' / 'management' / 'commands' / 'seed_data.py').read_text()
+        self.assertIn("branded_image_file(pdata['slug'], 'cover')", src)
+        self.assertIn('branded_client_logo(name, filename)', src)
+
+    def test_lines_to_list_filter(self):
+        from core.templatetags.core_tags import lines_to_list
+        html = lines_to_list('First point\nSecond <b>point</b>')
+        self.assertIn('<ul class="city-check-list">', html)
+        self.assertIn('<li>First point</li>', html)
+        self.assertIn('&lt;b&gt;', html)  # plain text is escaped
+        self.assertEqual(lines_to_list('<ul><li>x</li></ul>'), '<ul><li>x</li></ul>')
+        self.assertEqual(lines_to_list(''), '')

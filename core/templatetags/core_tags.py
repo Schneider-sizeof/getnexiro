@@ -641,3 +641,20 @@ def format_currency(amount, currency='USD'):
     """Format a numeric amount in the selected store currency."""
     from core.payments import format_price
     return format_price(amount, currency)
+
+
+@register.filter(name='lines_to_list')
+def lines_to_list(value, css_class='city-check-list'):
+    """Render newline-separated plain text as a <ul>; pass HTML through untouched."""
+    from django.utils.html import escape
+
+    text = (value or '').strip()
+    if not text:
+        return ''
+    if re.search(r'<(ul|ol|p|li|div|br)\b', text, re.I):
+        return mark_safe(text)
+    items = [ln.strip(' -•*\t') for ln in text.splitlines() if ln.strip(' -•*\t')]
+    if len(items) < 2:
+        return mark_safe(f'<p>{escape(text)}</p>')
+    lis = ''.join(f'<li>{escape(item)}</li>' for item in items)
+    return mark_safe(f'<ul class="{escape(css_class)}">{lis}</ul>')

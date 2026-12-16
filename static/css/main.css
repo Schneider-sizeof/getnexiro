@@ -7284,3 +7284,170 @@ body.sticky-cta-active .back-to-top {
     50% { transform: translateX(40%); }
     100% { transform: translateX(120%); }
 }
+
+/* ══════════════════════════════════════════════════
+   v9.0 VISUAL POLISH — rhythm, typography, cards
+   ══════════════════════════════════════════════════ */
+:root { --section-padding: 5.5rem 0; }
+
+button, input, select, textarea { font-family: inherit; }
+
+.hero-title, .section-title, .cta-title, .estimator-title, .agency-intro-title { text-wrap: balance; }
+.cta-title { line-height: 1.12; }
+.section-subtitle, .hero-subtitle { text-wrap: pretty; }
+
+/* Agency intro heading (was inline-styled) */
+.agency-intro-title {
+    font-family: var(--font-heading);
+    font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+    font-weight: 800;
+    line-height: 1.22;
+    letter-spacing: -0.025em;
+    color: var(--color-text);
+    margin-bottom: 1.25rem;
+}
+
+/* Gradient accent under section badges for a clearer hierarchy */
+.section-header .section-title,
+.section-header-flex .section-title {
+    background: linear-gradient(180deg, #ffffff 30%, #b9e6fb 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Soft colour fields so long dark sections don't feel flat */
+.section-services-preview,
+.section-projects-preview,
+.section-bento {
+    position: relative;
+    isolation: isolate;
+}
+.section-services-preview::after,
+.section-projects-preview::after,
+.section-bento::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+.section-bento::after {
+    background: radial-gradient(55% 45% at 12% 30%, rgba(14, 165, 233, 0.07), transparent 70%);
+}
+.section-services-preview::after {
+    background: radial-gradient(50% 50% at 88% 25%, rgba(34, 211, 238, 0.07), transparent 70%);
+}
+.section-projects-preview::after {
+    background:
+        radial-gradient(45% 40% at 10% 35%, rgba(139, 92, 246, 0.08), transparent 70%),
+        radial-gradient(40% 40% at 92% 85%, rgba(14, 165, 233, 0.07), transparent 70%);
+}
+
+/* City hub cards: keep the role badge on one line */
+.hub-card-header { flex-wrap: wrap; row-gap: 6px; }
+.hub-city-name, .hub-role-badge { white-space: nowrap; }
+
+/* Project cards: lift, glow and a crisper footer */
+.project-preview-card,
+.project-card {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+.project-preview-card:hover,
+.project-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(56, 189, 248, 0.45);
+    box-shadow: 0 28px 60px -24px rgba(14, 165, 233, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.12);
+}
+.project-preview-img-wrapper,
+.project-card-img-wrapper {
+    border-bottom: 1px solid rgba(56, 189, 248, 0.12);
+}
+.project-preview-overlay,
+.project-card-overlay {
+    background: linear-gradient(to top, rgba(8, 11, 16, 0.85) 0%, rgba(8, 11, 16, 0.25) 55%, transparent 100%);
+}
+.project-preview-title a:hover { color: var(--color-primary-light) !important; }
+
+/* Service + bento cards: accent line on hover */
+.service-preview-card::after,
+.bento-card::after {
+    content: '';
+    position: absolute;
+    inset-inline: 24px;
+    top: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.service-preview-card:hover::after,
+.bento-card:hover::after { opacity: 1; }
+.service-preview-card:hover,
+.bento-card:hover { transform: translateY(-4px); }
+
+/* Client logo tiles: softer, less glare on the dark theme */
+.client-logo-item,
+.clients-marquee .client-logo-item {
+    background: #f8fafc;
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    min-width: 210px;
+}
+.clients-label { letter-spacing: 0.18em; }
+
+/* CTA card: subtle gradient border glow */
+.cta-card {
+    background:
+        radial-gradient(80% 120% at 50% 0%, rgba(14, 165, 233, 0.14), transparent 60%),
+        var(--color-bg-card);
+}
+
+@media (max-width: 768px) {
+    :root { --section-padding: 4rem 0; }
+    .hero-title {
+        font-size: clamp(1.9rem, 7.2vw, 2.5rem) !important;
+        line-height: 1.15 !important;
+    }
+    .agency-intro-title { font-size: clamp(1.4rem, 5.6vw, 1.75rem); }
+    .section-title { font-size: clamp(1.6rem, 6.4vw, 2.1rem); line-height: 1.18; }
+    .cta-title { font-size: clamp(1.75rem, 7vw, 2.3rem); }
+    .project-preview-card:hover,
+    .project-card:hover,
+    .service-preview-card:hover,
+    .bento-card:hover { transform: none; }
+    .project-preview-footer,
+    .project-card-info { flex-direction: column; gap: 0.6rem; }
+    .project-preview-footer .project-verified-badge { align-self: flex-start; }
+    .project-preview-title, .project-card-title { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
+    .section-header-flex { flex-wrap: wrap; align-items: flex-end; gap: 1rem; }
+    .section-header-flex .btn { white-space: nowrap; }
+    .agency-intro-grid p { font-size: 0.98rem !important; line-height: 1.75 !important; }
+}
+@media (max-width: 480px) {
+    .hero-title { font-size: clamp(1.75rem, 8vw, 2.1rem) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .project-preview-card, .project-card, .service-preview-card, .bento-card { transition: none; }
+}
+
+/* City pages: "Why choose" checklist */
+.city-check-list { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.75rem; }
+.city-check-list li {
+    position: relative;
+    padding-inline-start: 2rem;
+    color: var(--color-text-muted);
+    line-height: 1.65;
+}
+.city-check-list li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0.2em;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: rgba(14, 165, 233, 0.15) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center / 0.75rem no-repeat;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+}

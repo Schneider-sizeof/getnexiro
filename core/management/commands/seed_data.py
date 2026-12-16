@@ -20,6 +20,8 @@ from core.models import (
     CityServicePage,
 )
 
+from core.project_visuals import branded_client_logo, branded_image_file
+
 
 def get_image_file(subfolder, seed, filename, download_url):
     """
@@ -781,7 +783,8 @@ class Command(BaseCommand):
         for pdata in projects_data:
             cat = cat_map.get(pdata['cat_slug'])
             seed = pdata['seed']
-            img = get_image_file('projects', seed, f'{seed}.jpg', f'https://picsum.photos/seed/{seed}/600/400')
+            # Branded getNexiro mockups (static/images/projects) replace stock photos
+            img = branded_image_file(pdata['slug'], 'cover') or get_image_file('projects', seed, f'{seed}.jpg', f'https://picsum.photos/seed/{seed}/600/400')
 
             p = Project(
                 title_en=pdata['title_en'],
@@ -821,7 +824,7 @@ class Command(BaseCommand):
             created_projects += 1
 
             # Seed 2 gallery images for the project carousel
-            gimg1 = get_image_file('projects', f'{seed}_gallery1', f'{seed}_gallery1.jpg', f'https://picsum.photos/seed/{seed}1/800/500')
+            gimg1 = branded_image_file(pdata['slug'], 'interface') or get_image_file('projects', f'{seed}_gallery1', f'{seed}_gallery1.jpg', f'https://picsum.photos/seed/{seed}1/800/500')
             if gimg1:
                 pi1 = ProjectImage(
                     project=p,
@@ -832,7 +835,7 @@ class Command(BaseCommand):
                 )
                 pi1.image.save(f'{seed}_gallery1.jpg', gimg1, save=True)
 
-            gimg2 = get_image_file('projects', f'{seed}_gallery2', f'{seed}_gallery2.jpg', f'https://picsum.photos/seed/{seed}2/800/500')
+            gimg2 = branded_image_file(pdata['slug'], 'dashboard') or get_image_file('projects', f'{seed}_gallery2', f'{seed}_gallery2.jpg', f'https://picsum.photos/seed/{seed}2/800/500')
             if gimg2:
                 pi2 = ProjectImage(
                     project=p,
@@ -959,7 +962,7 @@ class Command(BaseCommand):
         ]
         created_clients = 0
         for name, url, filename, order in clients_data:
-            logo_file = get_image_file('clients', filename.split('.')[0], filename, f'https://picsum.photos/seed/{filename.split(".")[0]}/200/80')
+            logo_file = branded_client_logo(name, filename)
             cl = ClientLogo(name=name, url=url, order=order)
             if logo_file:
                 cl.logo.save(filename, logo_file, save=False)

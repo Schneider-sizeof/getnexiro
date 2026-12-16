@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n %}
+{% load static i18n core_tags %}
 
 {% block structured_data %}
 {% include "core/includes/jsonld_breadcrumb.html" %}
@@ -139,7 +139,7 @@
                 {% if page.why_choose_us %}
                 <div class="city-content-card">
                     <h2>{% trans "Why Choose" %} {{ config.site_name }} {% trans "in" %} {{ page.city_name }}?</h2>
-                    {{ page.why_choose_us|safe }}
+                    {{ page.why_choose_us|lines_to_list }}
                 </div>
                 {% endif %}
 
