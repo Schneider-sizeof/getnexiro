@@ -5,8 +5,9 @@ Supported Payment Methods:
 1. PayPal (PayPal Orders API v2 — PayPal Balance or Linked Card in USD / EUR worldwide & Morocco)
 2. Cash on Delivery / COD (Paiement à la livraison — Morocco physical orders in MAD)
 
-When live PayPal API credentials (PAYPAL_CLIENT_ID & PAYPAL_CLIENT_SECRET) are not
-configured in `.env`, a built-in PayPal Sandbox Simulator lets you test checkout safely.
+When PayPal API credentials (PAYPAL_CLIENT_ID & PAYPAL_CLIENT_SECRET) are not
+configured in `.env`, a built-in simulator can stand in for PayPal during local
+development. It is only available when PAYPAL_SIMULATOR is on (default: DEBUG).
 """
 
 import base64
@@ -106,6 +107,42 @@ def paypal_is_configured():
     )
 
 
+def paypal_simulator_enabled():
+    """True only when no real keys are set AND the simulator is explicitly allowed."""
+    return not paypal_is_configured() and bool(getattr(settings, 'PAYPAL_SIMULATOR', False))
+
+
+def paypal_available():
+    """PayPal checkout can be offered (real keys, or the dev simulator)."""
+    return paypal_is_configured() or paypal_simulator_enabled()
+
+
+def expected_paypal_amount(order):
+    """(currency, Decimal amount) that PayPal must capture for this order."""
+    if order.currency in ('USD', 'EUR'):
+        return order.currency, Decimal(str(order.total_amount)).quantize(Decimal('0.01'))
+    return 'USD', Decimal(str(order.total_usd)).quantize(Decimal('0.01'))
+
+
+def paypal_capture_matches(order, data):
+    """Check a PayPal capture response belongs to this order and covers its full amount."""
+    currency, amount = expected_paypal_amount(order)
+    for unit in data.get('purchase_units') or []:
+        if unit.get('reference_id') not in (None, '', order.order_number):
+            continue
+        for cap in (unit.get('payments') or {}).get('captures') or []:
+            amt = cap.get('amount') or {}
+            if (cap.get('status') or '').upper() != 'COMPLETED':
+                continue
+            try:
+                value = Decimal(str(amt.get('value'))).quantize(Decimal('0.01'))
+            except Exception:
+                continue
+            if amt.get('currency_code') == currency and value == amount:
+                return True
+    return False
+
+
 def get_paypal_access_token():
     """Fetch & cache PayPal OAuth2 bearer token."""
     cache_key = f"paypal_token_{getattr(settings, 'PAYPAL_MODE', 'sandbox')}"
@@ -144,12 +181,7 @@ def create_paypal_order(order, return_url, cancel_url):
     token = get_paypal_access_token()
     base_url = getattr(settings, 'PAYPAL_API_BASE', 'https://api-m.sandbox.paypal.com')
 
-    if order.currency in ('USD', 'EUR'):
-        pp_currency = order.currency
-        pp_amount = Decimal(str(order.total_amount)).quantize(Decimal('0.01'))
-    else:
-        pp_currency = 'USD'
-        pp_amount = Decimal(str(order.total_usd)).quantize(Decimal('0.01'))
+    pp_currency, pp_amount = expected_paypal_amount(order)
 
     payload = {
         'intent': 'CAPTURE',

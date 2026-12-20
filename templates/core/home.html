@@ -23,7 +23,7 @@
 
 {% block content %}
 {# ══════ HERO ══════ #}
-<section class="hero-section">
+<section class="hero-section{% if config.hero_bg_type == 'default' or config.hero_bg_type == 'image' and not config.hero_bg_image %} hero-light{% endif %}">
     {% if config.hero_bg_type == 'video' and config.hero_bg_video %}
     <video autoplay muted loop playsinline preload="none" poster="{% static 'images/og-image.png' %}" class="hero-bg-video">
         <source src="{{ config.hero_bg_video.url }}" type="video/mp4">
@@ -42,6 +42,12 @@
     {% elif config.hero_bg_type == 'image' and config.hero_bg_image %}
     <div class="hero-bg-wallpaper" style="background-image: url('{{ config.hero_bg_image.url }}');" aria-hidden="true"></div>
     <div class="hero-video-overlay" aria-hidden="true"></div>
+    {% else %}
+    <div class="hero-light-bg" aria-hidden="true">
+        <span class="hero-orb hero-orb-1"></span>
+        <span class="hero-orb hero-orb-2"></span>
+        <span class="hero-orb hero-orb-3"></span>
+    </div>
     {% endif %}
     <div class="hero-grid-pattern" aria-hidden="true"></div>
     <div class="hero-glow-center" aria-hidden="true"></div>

@@ -5653,3 +5653,18 @@ msgstr "heure de Tanger"
 
 msgid "Page not found"
 msgstr "Page introuvable"
+
+msgid "PayPal payments are temporarily unavailable. Please choose Cash on Delivery or contact us to complete your order."
+msgstr "Le paiement PayPal est temporairement indisponible. Choisissez le paiement à la livraison ou contactez-nous pour finaliser votre commande."
+
+msgid "PayPal payments are temporarily unavailable. Please contact us to complete your order."
+msgstr "Le paiement PayPal est temporairement indisponible. Contactez-nous pour finaliser votre commande."
+
+msgid "This PayPal payment does not match your order. Please contact support with your order number."
+msgstr "Ce paiement PayPal ne correspond pas à votre commande. Contactez le support avec votre numéro de commande."
+
+msgid "The PayPal amount does not match your order total. Please contact support with your order number."
+msgstr "Le montant PayPal ne correspond pas au total de votre commande. Contactez le support avec votre numéro de commande."
+
+msgid "Temporarily unavailable — please contact us."
+msgstr "Temporairement indisponible — contactez-nous."

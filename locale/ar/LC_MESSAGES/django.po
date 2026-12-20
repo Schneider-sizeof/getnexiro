@@ -5479,3 +5479,18 @@ msgstr "بتوقيت طنجة"
 
 msgid "Page not found"
 msgstr "الصفحة غير موجودة"
+
+msgid "PayPal payments are temporarily unavailable. Please choose Cash on Delivery or contact us to complete your order."
+msgstr "الدفع عبر PayPal غير متاح مؤقتاً. اختر الدفع عند الاستلام أو تواصل معنا لإتمام طلبك."
+
+msgid "PayPal payments are temporarily unavailable. Please contact us to complete your order."
+msgstr "الدفع عبر PayPal غير متاح مؤقتاً. تواصل معنا لإتمام طلبك."
+
+msgid "This PayPal payment does not match your order. Please contact support with your order number."
+msgstr "هذا الدفع عبر PayPal لا يطابق طلبك. تواصل مع الدعم مع ذكر رقم الطلب."
+
+msgid "The PayPal amount does not match your order total. Please contact support with your order number."
+msgstr "مبلغ PayPal لا يطابق إجمالي طلبك. تواصل مع الدعم مع ذكر رقم الطلب."
+
+msgid "Temporarily unavailable — please contact us."
+msgstr "غير متاح مؤقتاً — يرجى التواصل معنا."

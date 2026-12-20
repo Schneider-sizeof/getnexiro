@@ -88,7 +88,7 @@ class Command(BaseCommand):
         config.site_name = 'getNexiro'
         config.email = 'contact@getnexiro.com'
         config.phone = '+212 787 862 187'
-        config.hero_bg_type = 'video'
+        config.hero_bg_type = 'default'  # light brand-gradient hero
 
         config.tagline_en = 'Tech & Dev Services'
         config.tagline_fr = 'Services Tech & Dev'
