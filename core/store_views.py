@@ -8,6 +8,7 @@ Supports ONLY:
 
 import hmac
 import json
+from urllib.parse import urlencode
 import logging
 from decimal import Decimal
 
@@ -41,7 +42,10 @@ from core.payments import (
     convert_usd_to_currency,
     create_paypal_order,
     format_price,
+    paypal_available,
+    paypal_capture_matches,
     paypal_is_configured,
+    paypal_simulator_enabled,
 )
 
 logger = logging.getLogger(__name__)
@@ -510,6 +514,8 @@ def store_checkout(request):
 
         if payment_method not in ('cod', 'paypal'):
             errors.append(_('Please choose PayPal or Cash on Delivery.'))
+        if payment_method == 'paypal' and not paypal_available():
+            errors.append(_('PayPal payments are temporarily unavailable. Please choose Cash on Delivery or contact us to complete your order.'))
         if payment_method == 'cod' and country_code != 'MA':
             errors.append(_('Cash on Delivery is available in Morocco only. Please choose PayPal for international orders.'))
         if payment_method == 'cod' and not summary['cod_eligible']:
@@ -602,6 +608,7 @@ def store_checkout(request):
         'form_data': form_data,
         'errors': errors,
         'paypal_live': paypal_is_configured(),
+        'paypal_available': paypal_available(),
         'page_seo_title': f"{_('Checkout — PayPal & Cash on Delivery')} | getNexiro Store",
         'noindex': True,
         'breadcrumbs': [
@@ -625,8 +632,9 @@ def store_paypal_start(request, order_number):
         return redirect(f"{reverse('core:store_order_detail', kwargs={'order_number': order.order_number})}?token={order.access_token}")
 
     if paypal_is_configured():
-        return_url = request.build_absolute_uri(reverse('core:store_paypal_return')) + f"?oid={order.order_number}"
-        cancel_url = request.build_absolute_uri(reverse('core:store_paypal_cancel')) + f"?oid={order.order_number}"
+        qs = urlencode({'oid': order.order_number, 't': order.access_token})
+        return_url = request.build_absolute_uri(reverse('core:store_paypal_return')) + f"?{qs}"
+        cancel_url = request.build_absolute_uri(reverse('core:store_paypal_cancel')) + f"?{qs}"
         try:
             pp_id, approve_url, raw = create_paypal_order(order, return_url, cancel_url)
             order.gateway_reference = pp_id
@@ -643,6 +651,10 @@ def store_paypal_start(request, order_number):
             messages.error(request, _('Could not reach PayPal API. Please verify credentials or try again.'))
             return redirect(f"{reverse('core:store_order_detail', kwargs={'order_number': order.order_number})}?token={order.access_token}")
 
+    if not paypal_simulator_enabled():
+        messages.error(request, _('PayPal payments are temporarily unavailable. Please contact us to complete your order.'))
+        return redirect(f"{reverse('core:store_order_detail', kwargs={'order_number': order.order_number})}?token={order.access_token}")
+
     return render(request, 'core/store_gateway_paypal.html', {
         'config': SiteConfig.load(),
         'order': order,
@@ -656,8 +668,8 @@ def store_paypal_start(request, order_number):
 @require_POST
 def store_paypal_sandbox_complete(request, order_number):
     """Simulate PayPal completion ONLY when live PayPal API credentials are not configured."""
-    if paypal_is_configured():
-        return HttpResponse('Live PayPal configured; simulator disabled.', status=403)
+    if not paypal_simulator_enabled():
+        return HttpResponse('PayPal simulator is disabled.', status=403)
     order = get_object_or_404(StoreOrder, order_number=order_number)
     if not _authorize_order_view(request, order):
         return redirect('core:store')
@@ -675,19 +687,55 @@ def store_paypal_sandbox_complete(request, order_number):
     return redirect(f"{reverse('core:store_order_detail', kwargs={'order_number': order.order_number})}?token={order.access_token}")
 
 
-def store_paypal_return(request):
-    """Capture PayPal Order v2 after customer approves on PayPal."""
+def _paypal_callback_order(request):
+    """
+    Resolve the order PayPal sent the customer back for, but only for its owner:
+    the access token we put in return_url/cancel_url (?t=), this browser's
+    session, or the PayPal order id we stored when creating the payment.
+    The order number alone is not enough (it is partly guessable).
+    """
     pp_token = (request.GET.get('token') or '').strip()
     oid = (request.GET.get('oid') or '').strip()
-    order = StoreOrder.objects.filter(order_number=oid).first() or StoreOrder.objects.filter(gateway_reference=pp_token).first()
+    t = (request.GET.get('t') or '').strip()
+    order = StoreOrder.objects.filter(order_number=oid).first() if oid else None
+    if order is None and pp_token:
+        order = StoreOrder.objects.filter(gateway_reference=pp_token).first()
+    if order is None:
+        return None, pp_token
+    owned = (
+        (t and order.access_token and hmac.compare_digest(t, order.access_token))
+        or order.order_number in request.session.get('owned_store_orders', [])
+        or (pp_token and order.gateway_reference and hmac.compare_digest(pp_token, order.gateway_reference))
+        or request.user.is_staff
+    )
+    return (order if owned else None), pp_token
+
+
+def store_paypal_return(request):
+    """Capture PayPal Order v2 after customer approves on PayPal."""
+    order, pp_token = _paypal_callback_order(request)
     if not order:
         return redirect('core:store')
 
     _remember_owned_order(request, order)
-    if pp_token and paypal_is_configured():
+    if order.payment_status == 'paid':
+        pass
+    elif pp_token and paypal_is_configured() and pp_token != order.gateway_reference:
+        # The PayPal order must be the one created for this store order
+        logger.warning("PayPal token %s does not match order %s", pp_token, order.order_number)
+        messages.error(request, _('This PayPal payment does not match your order. Please contact support with your order number.'))
+    elif pp_token and paypal_is_configured():
         try:
             completed, raw = capture_paypal_order(pp_token)
-            if completed:
+            if completed and not paypal_capture_matches(order, raw):
+                logger.error("PayPal capture amount mismatch for %s: %s", order.order_number, json.dumps(raw)[:2000])
+                StorePaymentTransaction.objects.create(
+                    order=order, gateway='paypal', gateway_transaction_id=pp_token,
+                    amount=order.total_amount, currency=order.currency,
+                    status='failed', raw_payload=json.dumps(raw)[:4000],
+                )
+                messages.error(request, _('The PayPal amount does not match your order total. Please contact support with your order number.'))
+            elif completed:
                 _mark_order_paid(order, 'paypal', pp_token, json.dumps(raw))
                 messages.success(request, _('PayPal payment verified & captured! Thank you for your order.'))
             else:
@@ -700,8 +748,7 @@ def store_paypal_return(request):
 
 
 def store_paypal_cancel(request):
-    oid = (request.GET.get('oid') or '').strip()
-    order = StoreOrder.objects.filter(order_number=oid).first()
+    order, _pp = _paypal_callback_order(request)
     if order:
         _remember_owned_order(request, order)
         StorePaymentTransaction.objects.create(

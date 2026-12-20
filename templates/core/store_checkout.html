@@ -81,7 +81,7 @@
                 <h2 style="margin-top: 2rem;">2. {% trans "Payment Method" %}</h2>
                 <div class="payment-options-list">
                     <label class="payment-option-card" id="codOptionCard" data-allow-cod="{% if cart.cod_items_eligible %}1{% else %}0{% endif %}">
-                        <input type="radio" name="payment_method" value="cod" id="codRadio" {% if form_data.payment_method == 'cod' %}checked{% endif %}>
+                        <input type="radio" name="payment_method" value="cod" id="codRadio" {% if form_data.payment_method == 'cod' or not paypal_available %}checked{% endif %}>
                         <div class="payment-option-body">
                             <div class="payment-option-top">
                                 <strong>💵 {% trans "Cash on Delivery (Morocco Only — Paiement à la livraison)" %}</strong>
@@ -97,14 +97,14 @@
                         </div>
                     </label>
 
-                    <label class="payment-option-card">
-                        <input type="radio" name="payment_method" value="paypal" {% if form_data.payment_method != 'cod' %}checked{% endif %}>
+                    <label class="payment-option-card{% if not paypal_available %} is-disabled{% endif %}">
+                        <input type="radio" name="payment_method" value="paypal" {% if not paypal_available %}disabled{% elif form_data.payment_method != 'cod' %}checked{% endif %}>
                         <div class="payment-option-body">
                             <div class="payment-option-top">
                                 <strong>🅿️ {% trans "PayPal (PayPal Balance or Card — Worldwide & Morocco)" %}</strong>
                                 <span class="badge-pill">${{ cart.total_usd }} USD</span>
                             </div>
-                            <p class="text-dim">{% trans "Pay globally with PayPal Balance or linked card in USD / EUR." %}{% if not paypal_live %} ({% trans "Sandbox Test Mode Ready" %}){% endif %}</p>
+                            <p class="text-dim">{% trans "Pay globally with PayPal Balance or linked card in USD / EUR." %}{% if not paypal_available %} <strong>{% trans "Temporarily unavailable — please contact us." %}</strong>{% elif not paypal_live %} ({% trans "Sandbox Test Mode Ready" %}){% endif %}</p>
                         </div>
                     </label>
                 </div>

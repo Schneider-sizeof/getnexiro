@@ -310,6 +310,9 @@ PAYPAL_CLIENT_SECRET = os.environ.get('PAYPAL_CLIENT_SECRET', '')
 PAYPAL_API_BASE = (
     'https://api-m.paypal.com' if PAYPAL_MODE == 'live' else 'https://api-m.sandbox.paypal.com'
 )
+# Fake "test payment" page used when no PayPal keys are set. Never enable it on
+# the live site: it lets a customer mark an order as paid without paying.
+PAYPAL_SIMULATOR = os.environ.get('PAYPAL_SIMULATOR', 'True' if DEBUG else 'False').lower() in ('true', '1', 't')
 
 # Dropshipping Supplier API Keys (optional — manual 1-click links & CSV always work)
 CJ_API_KEY = os.environ.get('CJ_API_KEY', '')

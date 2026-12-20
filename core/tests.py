@@ -2505,6 +2505,7 @@ class StoreDropshipAndPaymentTests(TestCase):
         self.assertEqual(res_bad.status_code, 200)
         self.assertContains(res_bad, 'PayPal or Cash on Delivery')
 
+    @override_settings(PAYPAL_SIMULATOR=True, PAYPAL_CLIENT_ID='', PAYPAL_CLIENT_SECRET='')
     def test_paypal_sandbox_digital_checkout_and_tracking(self):
         from core.models import StoreOrder
         self.client.post('/en/store/cart/add/', {'product_id': self.digital.pk, 'qty': 1})
@@ -2744,3 +2745,70 @@ class SiteWideImprovementsTests(TestCase):
         seed_all_blogs()
         resp = self.client.get('/en/')
         self.assertContains(resp, 'section-home-blog')
+
+
+@override_settings(PAYPAL_CLIENT_ID='', PAYPAL_CLIENT_SECRET='', PAYPAL_SIMULATOR=False)
+class PayPalSafetyTests(TestCase):
+    """PayPal can never be faked in production, and callbacks are owner-only and amount-checked."""
+
+    def setUp(self):
+        from core.management.commands.seed_store import seed_store_catalog
+        from core.models import SiteConfig, StoreOrder
+        SiteConfig.objects.get_or_create(site_name='getNexiro')
+        seed_store_catalog()
+        self.digital = StoreItem.objects.get(slug='django5-saas-multilingual-starter-kit')
+        self.order = StoreOrder.objects.create(
+            customer_name='A', customer_email='a@example.com', customer_phone='1', country='US',
+            currency='USD', total_amount=Decimal('49.00'), total_usd=Decimal('49.00'),
+            payment_method='paypal', gateway_reference='PP-REAL-123',
+        )
+
+    def test_simulator_disabled_without_keys(self):
+        url = f'/en/store/payment/paypal/sandbox/{self.order.order_number}/'
+        res = self.client.post(url, {'outcome': 'approve'})
+        self.assertEqual(res.status_code, 403)
+        self.order.refresh_from_db()
+        self.assertNotEqual(self.order.payment_status, 'paid')
+
+    def test_checkout_refuses_paypal_without_keys(self):
+        from core.models import StoreOrder
+        self.client.post('/en/store/cart/add/', {'product_id': self.digital.pk, 'qty': 1})
+        res = self.client.post('/en/store/checkout/', {
+            'customer_name': 'B', 'customer_email': 'b@example.com', 'customer_phone': '1',
+            'country': 'US', 'payment_method': 'paypal',
+        })
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(StoreOrder.objects.filter(customer_email='b@example.com').exists())
+
+    def test_return_with_order_number_only_does_not_grant_access(self):
+        res = self.client.get(f'/en/store/payment/paypal/return/?oid={self.order.order_number}')
+        self.assertEqual(res.status_code, 302)
+        self.assertNotIn(self.order.access_token, res['Location'])
+        res = self.client.get(f'/en/store/payment/paypal/cancel/?oid={self.order.order_number}')
+        self.assertNotIn(self.order.access_token, res['Location'])
+
+    @override_settings(PAYPAL_CLIENT_ID='id', PAYPAL_CLIENT_SECRET='secret')
+    def test_return_rejects_foreign_token_and_wrong_amount(self):
+        from unittest import mock
+        base = f'/en/store/payment/paypal/return/?oid={self.order.order_number}&t={self.order.access_token}'
+        with mock.patch('core.store_views.capture_paypal_order') as cap:
+            self.client.get(base + '&token=PP-OTHER-ORDER')
+            cap.assert_not_called()
+            cap.return_value = (True, {'status': 'COMPLETED', 'purchase_units': [{
+                'reference_id': self.order.order_number,
+                'payments': {'captures': [{'status': 'COMPLETED', 'amount': {'currency_code': 'USD', 'value': '1.00'}}]}}]})
+            self.client.get(base + '&token=PP-REAL-123')
+        self.order.refresh_from_db()
+        self.assertNotEqual(self.order.payment_status, 'paid')
+
+    @override_settings(PAYPAL_CLIENT_ID='id', PAYPAL_CLIENT_SECRET='secret')
+    def test_return_marks_paid_when_capture_matches(self):
+        from unittest import mock
+        url = f'/en/store/payment/paypal/return/?oid={self.order.order_number}&t={self.order.access_token}&token=PP-REAL-123'
+        ok = (True, {'status': 'COMPLETED', 'purchase_units': [{
+            'reference_id': self.order.order_number,
+            'payments': {'captures': [{'status': 'COMPLETED', 'amount': {'currency_code': 'USD', 'value': '49.00'}}]}}]})
+        with mock.patch('core.store_views.capture_paypal_order', return_value=ok):
+            self.client.get(url)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.payment_status, 'paid')
