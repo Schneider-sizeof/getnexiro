@@ -265,18 +265,31 @@
     <div class="container">
         <div class="agency-intro-grid" style="max-width: 960px; margin: 0 auto; text-align: center;">
             <div class="badge-tag" style="margin-bottom: 1.25rem;">{% trans "Engineering Studio" %}</div>
-            <h2 class="agency-intro-title">
-                {% trans "High-Performance Software Engineering from Tangier to Morocco & Europe" %}
+            <h2 class="agency-intro-title" id="agency-overview">
+                {% if LANGUAGE_CODE == 'fr' %}Que fait getNexiro ?
+                {% elif LANGUAGE_CODE == 'ar' %}ما الخدمات التي تقدمها getNexiro؟
+                {% else %}What does getNexiro build?{% endif %}
             </h2>
-            <p style="font-size: 1.08rem; line-height: 1.85; color: #94a3b8; margin-bottom: 1.25rem;">
-                {% blocktrans trimmed %}
-                Based in the Mediterranean business hub of Tangier, getNexiro is a dedicated software development studio building scalable digital systems for modern enterprises. We engineer custom <a href="/en/services/web-development/" style="color: #38bdf8; text-decoration: underline; font-weight: 500;">Web Development</a> platforms, responsive <a href="/en/services/mobile-applications/" style="color: #38bdf8; text-decoration: underline; font-weight: 500;">Mobile Applications</a>, accessible <a href="/en/services/uiux-design-systems/" style="color: #38bdf8; text-decoration: underline; font-weight: 500;">UI/UX Design Systems</a>, resilient <a href="/en/services/api-microservices/" style="color: #38bdf8; text-decoration: underline; font-weight: 500;">APIs & Microservices</a>, and automated <a href="/en/services/cloud-devops/" style="color: #38bdf8; text-decoration: underline; font-weight: 500;">Cloud & DevOps</a> environments.
-                {% endblocktrans %}
+            <p style="font-size: 1.08rem; line-height: 1.85; color: #94a3b8;">
+                {% if LANGUAGE_CODE == 'fr' %}
+                getNexiro est une agence de développement à Tanger, au Maroc. Nous créons des sites web, des boutiques en ligne, des applications métier et des applications mobiles pour les entreprises au Maroc et en Europe. Nous travaillons en français, en arabe et en anglais.
+                {% elif LANGUAGE_CODE == 'ar' %}
+                getNexiro شركة لتطوير البرمجيات مقرها طنجة بالمغرب. نصمم ونطوّر مواقع الويب والمتاجر الإلكترونية وتطبيقات الأعمال والهواتف الذكية للشركات في المغرب وأوروبا. نتواصل بالعربية والفرنسية والإنجليزية.
+                {% else %}
+                getNexiro is a software development agency in Tangier, Morocco. We build websites, online stores, custom business software and mobile apps for companies in Morocco and Europe. Our team works in English, French and Arabic.
+                {% endif %}
             </p>
-            <p style="font-size: 1rem; line-height: 1.8; color: #64748b; margin-bottom: 0;">
-                {% blocktrans trimmed %}
-                Strategically positioned in Northern Morocco near Tanger Med Port and the Tangier Free Zone, our team collaborates closely with ambitious businesses across <a href="/en/services/web-development/tangier/" style="color: #cbd5e1; text-decoration: underline;">Tangier</a>, <a href="/en/services/web-development/tetouan/" style="color: #cbd5e1; text-decoration: underline;">Tétouan</a>, <a href="/en/services/web-development/fes/" style="color: #cbd5e1; text-decoration: underline;">Fès</a>, and <a href="/en/services/web-development/meknes/" style="color: #cbd5e1; text-decoration: underline;">Meknès</a>, while providing European organizations with premier nearshore development talent in GMT+1 with trilingual fluency in English, French, and Arabic.
-                {% endblocktrans %}
+            <h3>{% if LANGUAGE_CODE == 'fr' %}Comment obtenir un devis ?{% elif LANGUAGE_CODE == 'ar' %}كيف أحصل على عرض سعر؟{% else %}How do I get a project estimate?{% endif %}</h3>
+            <p style="line-height: 1.8; color: #94a3b8;">
+                {% url 'core:packages' as packages_url %}
+                {% url 'core:quote_wizard' as quote_url %}
+                {% if LANGUAGE_CODE == 'fr' %}
+                Comparez les <a href="{{ packages_url }}">forfaits</a> ou <a href="{{ quote_url }}">demandez un devis</a> en précisant les fonctionnalités, les langues et la date de lancement souhaitée.
+                {% elif LANGUAGE_CODE == 'ar' %}
+                قارن بين <a href="{{ packages_url }}">الباقات</a> أو <a href="{{ quote_url }}">اطلب عرض سعر</a> مع تحديد الميزات واللغات المطلوبة وموعد الإطلاق المتوقع.
+                {% else %}
+                Compare <a href="{{ packages_url }}">packages</a> or <a href="{{ quote_url }}">request a quote</a> with your required features, languages and target launch date.
+                {% endif %}
             </p>
 
             <!-- Interactive Morocco Innovation Hubs Corridor -->

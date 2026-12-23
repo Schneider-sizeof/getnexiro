@@ -48,7 +48,7 @@ def home(request):
         'stats': Stat.objects.all()[:4],
         'testimonials': Testimonial.objects.filter(is_featured=True, is_verified=True)[:3],
         'client_logos': ClientLogo.objects.all()[:8],
-        'latest_posts': BlogPost.objects.filter(status='published').select_related('category', 'author')[:3],
+        'latest_posts': BlogPost.objects.filter(status='published', noindex=False).select_related('category', 'author')[:3],
         'faqs': FAQ.objects.filter(is_active=True, section__in=['general', 'pricing', 'process'])[:6],
     })
     ctx['page_seo_title'] = get_localized(ctx['config'], 'home_seo_title')
@@ -142,7 +142,8 @@ def project_detail(request, slug):
         ],
     })
     category_name = project.category.name if project.category else _('Software')
-    ctx['page_seo_title'] = project.seo_title or f"{project.title} — {category_name} Case Study | getNexiro"
+    case_study = {'fr': 'Étude de cas', 'ar': 'دراسة حالة'}.get(get_language(), f'{category_name} Case Study')
+    ctx['page_seo_title'] = project.seo_title or f"{project.title} — {case_study}"
     ctx['page_seo_description'] = project.seo_description or (project.description[:150] if project.description else '')
     if project.image:
         ctx['page_seo_image'] = project.image.url
@@ -179,7 +180,10 @@ def service_detail(request, slug):
         ],
     })
     clean_service_title = re.sub(r'\s+in\s+Tangier.*$', '', service.title, flags=re.IGNORECASE).strip()
-    ctx['page_seo_title'] = service.seo_title or f"{clean_service_title} in Tangier | getNexiro"
+    location = {'fr': 'à Tanger', 'ar': 'في طنجة'}.get(get_language(), 'in Tangier')
+    ctx['page_seo_title'] = service.seo_title or (
+        clean_service_title if location in clean_service_title else f"{clean_service_title} {location}"
+    )
     ctx['page_seo_description'] = service.seo_description or (service.description[:150] if service.description else '')
     return render(request, 'core/service_detail.html', ctx)
 
@@ -216,18 +220,17 @@ def blog(request):
     ).filter(num_posts__gt=0)
 
     # Pagination: 6 posts per page with self-referencing canonicals
-    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+    from django.core.paginator import Paginator, InvalidPage
     paginator = Paginator(posts, 6)
     page_number = request.GET.get('page', 1)
     try:
         posts_page = paginator.page(page_number)
-    except PageNotAnInteger:
-        posts_page = paginator.page(1)
-    except EmptyPage:
-        posts_page = paginator.page(paginator.num_pages)
+    except InvalidPage as exc:
+        raise Http404("Invalid blog page") from exc
 
     ctx.update({
         'posts': posts_page,
+        'noindex': bool(category_slug or search_query),
         'page_obj': posts_page,
         'paginator': paginator,
         'is_paginated': posts_page.has_other_pages(),
@@ -248,7 +251,7 @@ def author_detail(request, slug):
     """Author profile page for E-E-A-T trust signals and Person schema."""
     ctx = _get_common_context()
     author = get_object_or_404(Author, slug=slug, is_active=True)
-    posts = BlogPost.objects.filter(author=author, status='published').select_related('category', 'author')
+    posts = BlogPost.objects.filter(author=author, status='published', noindex=False).select_related('category', 'author')
 
     ctx.update({
         'author': author,
@@ -1034,7 +1037,8 @@ def blog_category_archive(request, slug):
         'archive_title': category.name,
         'archive_type': 'category',
     })
-    ctx['page_seo_title'] = f'{category.name} — {_("Blog")}'
+    label = {'fr': 'Articles', 'ar': 'مقالات'}.get(get_language(), 'Blog')
+    ctx['page_seo_title'] = f'{category.name} — {label}'
     latest_titles = ', '.join(p.title for p in posts[:2])
     ctx['page_seo_description'] = _('%(category)s articles and practical guides by getNexiro: %(titles)s.') % {
         'category': category.name,
@@ -1052,7 +1056,7 @@ def blog_tag_archive(request, tag):
     """Blog posts filtered by tag."""
     ctx = _get_common_context()
     posts = BlogPost.objects.filter(
-        status='published', tags__icontains=tag
+        status='published', noindex=False, tags__icontains=tag
     ).select_related('category')
 
     ctx.update({
@@ -1267,7 +1271,7 @@ def search_api(request):
     # 4. Blog Posts
     post_q = Q(title_en__icontains=query) | Q(title_fr__icontains=query) | Q(title_ar__icontains=query) | \
              Q(excerpt_en__icontains=query) | Q(excerpt_fr__icontains=query) | Q(excerpt_ar__icontains=query)
-    posts_qs = BlogPost.objects.filter(status='published').filter(post_q).select_related('category').only(
+    posts_qs = BlogPost.objects.filter(status='published', noindex=False).filter(post_q).select_related('category').only(
         'id', 'slug', 'title_en', 'title_fr', 'title_ar',
         'excerpt_en', 'excerpt_fr', 'excerpt_ar', 'category__name_en'
     )[:5]
@@ -1443,8 +1447,15 @@ def client_dashboard_demo(request):
     Features: Analytics overview, support tickets, invoices in MAD, and sprint milestones.
     """
     ctx = _get_common_context()
-    ctx['page_seo_title'] = _('Client Dashboard Demo | Transparent Studio Portal | getNexiro')
-    ctx['page_seo_description'] = _('Explore our interactive client portal simulation: real-time analytics, SLA tickets, and Moroccan Dirham (MAD) billing from getNexiro in Tangier.')
+    ctx['page_seo_title'], ctx['page_seo_description'] = {
+        'fr': ('Démo du portail client',
+               'Découvrez le portail client de getNexiro avec une démonstration des statistiques en temps réel, des tickets de support et de la facturation en dirhams.'),
+        'ar': ('عرض تجريبي لبوابة العملاء',
+               'استكشف بوابة عملاء getNexiro من خلال عرض تفاعلي يوضح متابعة الإحصاءات الفورية وتذاكر الدعم والفواتير بالدرهم المغربي.'),
+    }.get(get_language(), (
+        'Client Dashboard Demo',
+        'Explore the getNexiro client portal demo to see real-time analytics, support tickets and billing in Moroccan dirhams.',
+    ))
     ctx['breadcrumbs'] = [
         {'name': _('Home'), 'url': reverse('core:home')},
         {'name': _('Client Dashboard Demo'), 'url': reverse('core:client_dashboard_demo')},
@@ -1535,7 +1546,7 @@ def handler404_view(request, exception=None):
     """Custom 404 page in the site's design."""
     ctx = _get_common_context()
     try:
-        ctx['latest_posts'] = BlogPost.objects.filter(status='published').select_related('category')[:3]
+        ctx['latest_posts'] = BlogPost.objects.filter(status='published', noindex=False).select_related('category')[:3]
     except Exception:
         ctx['latest_posts'] = []
     return render(request, 'core/404.html', ctx, status=404)

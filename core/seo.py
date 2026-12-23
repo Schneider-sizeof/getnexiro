@@ -9,7 +9,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.conf import settings
 from django.urls import reverse
-from django.utils.translation import activate
+from django.utils.translation import override
 from django.views.decorators.cache import cache_page
 from core.models import Service, Project, BlogPost, BlogCategory, CityServicePage, LegalPage, SiteConfig, Author, StoreItem
 
@@ -29,21 +29,23 @@ Disallow: /*?search=*
 Disallow: /*?q=*
 Disallow: /*?subject=*
 Disallow: /*?category=*
-Disallow: */confirm/
-Disallow: */unsubscribe/
-Disallow: */quote/success/
-Disallow: */booking/success/
-Disallow: */store/cart/
-Disallow: */store/checkout/
-Disallow: */store/order/
-Disallow: */store/payment/
-Disallow: */store/currency/
+Disallow: /*/confirm/
+Disallow: /*/unsubscribe/
+Disallow: /*/quote/success/
+Disallow: /*/booking/success/
+Disallow: /*/store/track/
+Disallow: /*/store/cart/
+Disallow: /*/store/checkout/
+Disallow: /*/store/order/
+Disallow: /*/store/payment/
+Disallow: /*/store/currency/
 
 Sitemap: {site_url}/sitemap.xml
 """
     return HttpResponse(content.strip(), content_type='text/plain')
 
 
+@override('en')
 def llms_txt(request):
     """
     Serve /llms.txt: a concise, plain-markdown map of the site for AI assistants
@@ -51,7 +53,6 @@ def llms_txt(request):
     who getNexiro is and which pages to cite.
     """
     site_url = getattr(settings, 'SITE_URL', 'https://getnexiro.com').rstrip('/')
-    activate('en')
     config = SiteConfig.load()
 
     def u(name, **kwargs):
@@ -79,9 +80,13 @@ def llms_txt(request):
         f'- [About]({u("core:about")}): team, values and approach',
         f'- [Contact]({u("core:contact")}): contact form and studio details',
         '',
-        '## Services',
+        '## Agency answers by language',
         '',
     ]
+    for lang, label in [('en', 'English'), ('fr', 'Français'), ('ar', 'العربية')]:
+        with override(lang):
+            lines.append(f'- [Agency overview ({label})]({u("core:home")}#agency-overview)')
+    lines += ['', '## Services', '']
     for svc in Service.objects.filter(noindex=False):
         lines.append(f'- [{svc.title_en}]({u("core:service_detail", slug=svc.slug)})')
     cities = CityServicePage.objects.filter(is_published=True, noindex=False).select_related('service')
@@ -109,18 +114,14 @@ def sitemap_xml(request):
     site_url = getattr(settings, 'SITE_URL', 'https://getnexiro.com').rstrip('/')
     languages = ['en', 'fr', 'ar']
 
-    # Get SiteConfig updated_at or fallback date
-    config = SiteConfig.load()
-    base_lastmod = '2026-12-07'
-
     url_entries = []
 
     def get_alternates(view_name, kwargs=None):
         alternates = []
         urls_by_lang = {}
         for lang in languages:
-            activate(lang)
-            rel_url = reverse(view_name, kwargs=kwargs)
+            with override(lang):
+                rel_url = reverse(view_name, kwargs=kwargs)
             full_url = f"{site_url}{rel_url}"
             urls_by_lang[lang] = full_url
             alternates.append({'lang': lang, 'url': full_url})
@@ -128,8 +129,6 @@ def sitemap_xml(request):
         return urls_by_lang, alternates
 
     def add_multilingual_page(view_name, kwargs=None, priority='0.8', changefreq='weekly', lastmod=None, images=None):
-        if not lastmod:
-            lastmod = base_lastmod
         urls_by_lang, alternates = get_alternates(view_name, kwargs)
         for lang in languages:
             url_entries.append({
@@ -157,28 +156,28 @@ def sitemap_xml(request):
         ('core:client_dashboard_demo', '0.7', 'monthly'),
     ]
     for name, prio, freq in static_routes:
-        add_multilingual_page(name, priority=prio, changefreq=freq, lastmod=base_lastmod)
+        add_multilingual_page(name, priority=prio, changefreq=freq)
 
     # 2. Legal Pages (Privacy Policy & Terms)
     for lp_name, lp_slug in [('core:privacy_policy', 'privacy-policy'), ('core:terms_of_service', 'terms-of-service')]:
         lp = LegalPage.objects.filter(slug=lp_slug, noindex=False).first()
         if lp:
-            lm = lp.updated_at.strftime('%Y-%m-%d') if lp.updated_at else base_lastmod
+            lm = lp.updated_at.strftime('%Y-%m-%d') if lp.updated_at else None
             add_multilingual_page(lp_name, priority='0.3', changefreq='yearly', lastmod=lm)
 
     # 3. Services (only indexable)
     for svc in Service.objects.filter(noindex=False):
-        add_multilingual_page('core:service_detail', kwargs={'slug': svc.slug}, priority='0.9', changefreq='weekly', lastmod=base_lastmod)
+        add_multilingual_page('core:service_detail', kwargs={'slug': svc.slug}, priority='0.9', changefreq='weekly')
 
     # 4. Projects (only indexable)
     for prj in Project.objects.filter(noindex=False):
         prj_date = getattr(prj, 'updated_at', None) or getattr(prj, 'created_at', None)
-        lm = prj_date.strftime('%Y-%m-%d') if prj_date else base_lastmod
+        lm = prj_date.strftime('%Y-%m-%d') if prj_date else None
         add_multilingual_page('core:project_detail', kwargs={'slug': prj.slug}, priority='0.8', changefreq='monthly', lastmod=lm)
 
     # 5. City Service Pages (only published and indexable)
     for cp in CityServicePage.objects.filter(is_published=True, noindex=False).select_related('service'):
-        lm = cp.updated_at.strftime('%Y-%m-%d') if cp.updated_at else base_lastmod
+        lm = cp.updated_at.strftime('%Y-%m-%d') if cp.updated_at else None
         add_multilingual_page(
             'core:city_service_page',
             kwargs={'service_slug': cp.service.slug, 'city_slug': cp.canonical_slug},
@@ -189,7 +188,7 @@ def sitemap_xml(request):
 
     # 6. Blog Posts (published, noindex=False, index_in_sitemap=True)
     for post in BlogPost.objects.filter(status='published', noindex=False, index_in_sitemap=True):
-        lm = post.updated_at.strftime('%Y-%m-%d') if post.updated_at else (post.published_at.strftime('%Y-%m-%d') if post.published_at else base_lastmod)
+        lm = post.updated_at.strftime('%Y-%m-%d') if post.updated_at else (post.published_at.strftime('%Y-%m-%d') if post.published_at else None)
         images = []
         if post.featured_image:
             images.append(f"{site_url}{post.featured_image.url}")
@@ -202,21 +201,19 @@ def sitemap_xml(request):
         posts__index_in_sitemap=True
     ).distinct()
     for cat in active_cats:
-        add_multilingual_page('core:blog_category_archive', kwargs={'slug': cat.slug}, priority='0.6', changefreq='weekly', lastmod=base_lastmod)
+        add_multilingual_page('core:blog_category_archive', kwargs={'slug': cat.slug}, priority='0.6', changefreq='weekly')
 
     # 8. Active Indexable Store Products
     for prod in StoreItem.objects.filter(is_active=True, noindex=False):
         if prod.slug:
-            lm = prod.updated_at.strftime('%Y-%m-%d') if prod.updated_at else base_lastmod
+            lm = prod.updated_at.strftime('%Y-%m-%d') if prod.updated_at else None
             add_multilingual_page('core:store_product', kwargs={'slug': prod.slug}, priority='0.8', changefreq='weekly', lastmod=lm)
 
     # 9. Published Authors with Articles
-    for author in Author.objects.filter(posts__status='published', posts__noindex=False).distinct():
+    for author in Author.objects.filter(is_active=True, posts__status='published', posts__noindex=False).distinct():
         if author.slug:
-            add_multilingual_page('core:author_detail', kwargs={'slug': author.slug}, priority='0.5', changefreq='monthly', lastmod=base_lastmod)
+            add_multilingual_page('core:author_detail', kwargs={'slug': author.slug}, priority='0.5', changefreq='monthly')
 
-    # Reset language to default
-    activate('en')
 
     # Build XML
     xml_parts = ['<?xml version="1.0" encoding="UTF-8"?>']
@@ -224,10 +221,12 @@ def sitemap_xml(request):
     xml_parts.append('        xmlns:xhtml="http://www.w3.org/1999/xhtml"')
     xml_parts.append('        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">')
 
+    today = timezone.now().date().isoformat()
     for entry in url_entries:
         xml_parts.append('  <url>')
         xml_parts.append(f'    <loc>{entry["loc"]}</loc>')
-        xml_parts.append(f'    <lastmod>{entry["lastmod"]}</lastmod>')
+        if entry["lastmod"] and entry["lastmod"] <= today:
+            xml_parts.append(f'    <lastmod>{entry["lastmod"]}</lastmod>')
         xml_parts.append(f'    <changefreq>{entry["changefreq"]}</changefreq>')
         xml_parts.append(f'    <priority>{entry["priority"]}</priority>')
         for alt in entry.get('alternates', []):

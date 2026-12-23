@@ -294,6 +294,7 @@ def store_catalog(request):
 
 def store_product_detail(request, slug):
     """Detailed product page with specs, shipping estimate, variants & JSON-LD Product."""
+    store_label = {'fr': 'Boutique', 'ar': 'المتجر'}.get(get_language(), 'Store')
     config = SiteConfig.load()
     currency = _get_store_currency(request)
     product = get_object_or_404(
@@ -316,7 +317,7 @@ def store_product_detail(request, slug):
         'currency': currency,
         'currencies': SUPPORTED_CURRENCIES,
         'cart_summary': _build_cart_summary(request, currency=currency),
-        'page_seo_title': product.seo_title or f"{product.title} | getNexiro Store",
+        'page_seo_title': product.seo_title or f"{product.title} | {store_label}",
         'page_seo_description': product.seo_description or product.short_description,
         'breadcrumbs': [
             {'name': _('Home'), 'url': reverse('core:home')},

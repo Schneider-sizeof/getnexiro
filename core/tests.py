@@ -67,6 +67,16 @@ class GetNexiroViewsTest(TestCase):
             order=1,
         )
 
+    def test_localized_agency_answers(self):
+        for lang, question in [('en', 'What does getNexiro build?'),
+                               ('fr', 'Que fait getNexiro ?'),
+                               ('ar', 'ما الخدمات التي تقدمها getNexiro؟')]:
+            with self.subTest(lang=lang):
+                response = self.client.get(f'/{lang}/')
+                self.assertContains(response, question)
+                self.assertContains(response, f'href="/{lang}/quote/"')
+                self.assertContains(response, f'href="/{lang}/packages/"')
+
     def test_home_page_en(self):
         activate('en')
         response = self.client.get(reverse('core:home'))
@@ -833,6 +843,18 @@ class FAQModelTest(TestCase):
         activate('ar')
         self.assertEqual(faq.answer, 'عادة 4-12 أسبوعًا.')
 
+    def test_services_show_only_active_localized_answers(self):
+        SiteConfig.objects.create(site_name='getNexiro')
+        faq = FAQ.objects.create(section='services', is_active=True,
+                                 question_en='What do you build?', answer_en='Mobile apps',
+                                 question_fr='Que développez-vous ?', answer_fr='Des applications mobiles')
+        FAQ.objects.create(section='services', is_active=False,
+                           question_en='Draft question', answer_en='Draft answer')
+        response = self.client.get('/fr/services/')
+        self.assertContains(response, f'id="faq-{faq.pk}"')
+        self.assertContains(response, 'Des applications mobiles')
+        self.assertNotContains(response, 'Draft answer')
+
     def test_faq_displayed_on_home(self):
         SiteConfig.objects.create(site_name='getNexiro')
         FAQ.objects.create(
@@ -964,6 +986,16 @@ class SitemapRobotsTest(TestCase):
         self.assertIn('sitemap.xml', content)
         self.assertIn('Disallow: /admin/', content)
 
+        self.assertNotIn('Disallow: *', content)
+        self.assertIn('Disallow: /*/store/checkout/', content)
+
+    def test_static_pages_omit_unknown_modification_dates(self):
+        from xml.etree import ElementTree
+        root = ElementTree.fromstring(self.client.get('/sitemap.xml').content)
+        homes = [node for node in root if node.findtext('{*}loc').endswith('/en/')]
+        self.assertEqual(len(homes), 1)
+        self.assertIsNone(homes[0].find('{*}lastmod'))
+
     def test_sitemap_xml(self):
         """Test sitemap.xml returns valid XML with hreflang."""
         SiteConfig.objects.create(site_name='getNexiro')
@@ -1003,6 +1035,21 @@ class BlogSEOTest(TestCase):
     def setUp(self):
         SiteConfig.objects.create(site_name='getNexiro')
         self.cat = BlogCategory.objects.create(name_en='Tech', slug='tech')
+
+    def test_only_real_blog_pages_get_numbered_canonicals(self):
+        for n in range(7):
+            BlogPost.objects.create(title_en=f'Guide {n}', category=self.cat,
+                                    status='published', published_at=timezone.now())
+        response = self.client.get('/en/blog/?page=02&utm_source=test')
+        self.assertContains(response, 'rel="canonical" href="https://getnexiro.com/en/blog/?page=2"')
+        self.assertContains(response, 'https://getnexiro.com/fr/blog/?page=2')
+        self.assertContains(response, '<title>Page 2')
+        self.assertEqual(self.client.get('/en/blog/?page=3').status_code, 404)
+        self.assertContains(self.client.get('/en/?page=2'),
+                            'rel="canonical" href="https://getnexiro.com/en/"')
+        filtered = self.client.get('/en/blog/?search=Guide&page=2')
+        self.assertContains(filtered, 'name="robots" content="noindex, follow"')
+        self.assertContains(filtered, 'rel="canonical" href="https://getnexiro.com/en/blog/"')
 
     def test_blog_post_auto_slug(self):
         """Test blog post auto-generates slug."""

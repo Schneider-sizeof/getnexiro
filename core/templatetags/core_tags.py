@@ -351,12 +351,13 @@ def render_seo(context, obj=None, title=None, description=None, image=None, noin
     from core.middleware import clean_language_path
     clean_path = clean_language_path(request.path) if request else f"/{lang}/"
     page_suffix = ''
-    if request and 'page' in request.GET:
-        page_val = request.GET.get('page')
-        if page_val and page_val.isdigit() and int(page_val) > 1:
-            if not any(k in request.GET for k in ('category', 'search', 'q', 'type', 'sort')):
-                page_suffix = f"?page={page_val}"
-                clean_path = f"{clean_path}{page_suffix}"
+    # Only real paginated listings can have a numbered canonical.
+    listing = context.get('page_obj')
+    if listing is not None and listing.number > 1 and not context.get('noindex'):
+        page_suffix = f"?page={listing.number}"
+        clean_path += page_suffix
+        page_label = 'الصفحة' if lang == 'ar' else 'Page'
+        final_title = _format_seo_title(f"{page_label} {listing.number} — {raw_title}")
 
     # Always ensure canonical URL is RFC 3986 compliant (properly percent-encoded, never unescaped spaces)
     clean_path = urllib.parse.quote(clean_path, safe='/:?=&')

@@ -652,7 +652,7 @@
                 </h2>
                 <div style="display: flex; flex-direction: column; gap: 1rem;">
                     {% for faq in service_faqs %}
-                    <details style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 1.25rem 1.5rem;" {% if forloop.first %}open{% endif %}>
+                    <details id="faq-{{ faq.pk }}" style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 1.25rem 1.5rem;" {% if forloop.first %}open{% endif %}>
                         <summary style="font-size: 1.1rem; font-weight: 700; color: #f8fafc; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
                             <span>{{ faq.question }}</span>
                         </summary>
